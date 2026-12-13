@@ -8,6 +8,9 @@
  * - ntfy.sh push notification scheduling
  */
 
+const LOGS_HEADER = ['Timestamp', 'ReadableDate', 'User', 'Medication', 'DoseMg', 'LoggedBy', 'Round'];
+const MIN_VALID_EPOCH_MS = 946684800000;
+
 function doGet(e) {
   return handleRequest(e);
 }
@@ -45,8 +48,7 @@ function handleRequest(e) {
         }
       }
 
-      const readableDate = new Date(timestamp).toLocaleString();
-      logsSheet.appendRow([timestamp, readableDate, user, med, dose, loggedBy, round]);
+      appendModernLogRow(ss, logsSheet, timestamp, user, med, dose, loggedBy, round);
 
       if (med !== 'Stool Softener') {
         scheduleNtfy(ss, user, med, timestamp);
@@ -79,9 +81,9 @@ function handleRequest(e) {
       const originalTime = Number(e.parameter.originalTime);
       const newTime = Number(e.parameter.passedTime) || originalTime;
       const med = String(e.parameter.med || '');
-      const newDose = Number(e.parameter.dose) || 600;
+      const newDose = Number(e.parameter.dose) || (med === 'Stool Softener' ? 2 : 600);
       if (originalTime) {
-        editExactLog(logsSheet, targetUser, originalTime, med, newTime, newDose);
+        editExactLog(ss, logsSheet, targetUser, originalTime, med, newTime, newDose);
       }
     }
     // 5. SAVE SETTINGS
@@ -138,7 +140,7 @@ function handleRequest(e) {
 
     const allSettings = getAllSettings(settingsSheet);
     const usersList = Object.keys(allSettings);
-    const logs = getLogs(logsSheet);
+    const logs = getLogs(ss, logsSheet);
 
     const payload = {
       success: true,
@@ -171,13 +173,10 @@ function ensureSheets(ss) {
       logs = legacy;
     } else {
       logs = ss.insertSheet('Logs');
-      logs.appendRow(['Timestamp', 'ReadableDate', 'User', 'Medication', 'DoseMg', 'LoggedBy', 'Round']);
     }
   }
 
-  if (logs.getLastRow() === 0) {
-    logs.appendRow(['Timestamp', 'ReadableDate', 'User', 'Medication', 'DoseMg', 'LoggedBy', 'Round']);
-  }
+  ensureLogsSchema(ss, logs);
 
   if (!settings) {
     settings = ss.insertSheet('Settings');
@@ -240,43 +239,227 @@ function renameUserInSheets(settingsSheet, logsSheet, oldUser, newUser) {
   }
 }
 
-function getLogs(sheet) {
+function formatReadableDate(ss, timestampMs) {
+  const tz = (ss && typeof ss.getSpreadsheetTimeZone === 'function' && ss.getSpreadsheetTimeZone()) ||
+    (typeof Session !== 'undefined' && Session && typeof Session.getScriptTimeZone === 'function' && Session.getScriptTimeZone()) ||
+    'America/Denver';
+  return Utilities.formatDate(new Date(Number(timestampMs)), tz, 'MMM d, yyyy h:mm a');
+}
+
+function extractValidTimestamp(val) {
+  if (val === null || val === undefined || val === '') return null;
+  if (val instanceof Date) {
+    const t = val.getTime();
+    return !isNaN(t) && t > MIN_VALID_EPOCH_MS ? t : null;
+  }
+  if (typeof val === 'number') {
+    return !isNaN(val) && isFinite(val) && val > MIN_VALID_EPOCH_MS ? val : null;
+  }
+  if (typeof val === 'string') {
+    const s = val.trim();
+    if (!s || s === 'Invalid Date') return null;
+    if (/^-?\d+(\.\d+)?$/.test(s)) {
+      const n = Number(s);
+      return !isNaN(n) && isFinite(n) && n > MIN_VALID_EPOCH_MS ? n : null;
+    }
+    if (!/\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i.test(s)) {
+      return null;
+    }
+    const parsed = Date.parse(s);
+    return !isNaN(parsed) && parsed > MIN_VALID_EPOCH_MS ? parsed : null;
+  }
+  return null;
+}
+
+function hasModernHeader(row) {
+  if (!row || row.length < LOGS_HEADER.length) return false;
+  for (let i = 0; i < LOGS_HEADER.length; i++) {
+    if (String(row[i] || '').trim() !== LOGS_HEADER[i]) return false;
+  }
+  return true;
+}
+
+function isDataRow(row) {
+  if (!row) return false;
+  if (row[0] instanceof Date || row[1] instanceof Date) return true;
+  return Boolean(
+    extractValidTimestamp(row[0]) ||
+    extractValidTimestamp(row[1]) ||
+    extractValidTimestamp(row[2])
+  );
+}
+
+function isEmptyLogRow(row) {
+  if (!row || row.length === 0) return true;
+  for (let i = 0; i < row.length; i++) {
+    if (row[i] !== '' && row[i] !== null && row[i] !== undefined) return false;
+  }
+  return true;
+}
+
+function applyModernRowFormats(logsSheet, startRow, numRows) {
+  if (numRows <= 0) return;
+  logsSheet.getRange(startRow, 1, numRows, 1).setNumberFormat('0');
+  logsSheet.getRange(startRow, 2, numRows, 3).setNumberFormat('@');
+  logsSheet.getRange(startRow, 5, numRows, 1).setNumberFormat('0');
+  logsSheet.getRange(startRow, 6, numRows, 1).setNumberFormat('@');
+  logsSheet.getRange(startRow, 7, numRows, 1).setNumberFormat('0');
+}
+
+function parseLogRow(ss, row) {
+  if (!row || isEmptyLogRow(row)) return null;
+  const hasModernMed = String(row[3] || '').trim() !== '';
+
+  if (hasModernMed) {
+    const time = extractValidTimestamp(row[0]) || extractValidTimestamp(row[1]);
+    if (!time) return null;
+    const med = String(row[3]).trim();
+    const defaultDose = med === 'Stool Softener' ? 2 : 600;
+    const user = String(row[2] || 'Kaia').trim() || 'Kaia';
+    const loggedBy = String(row[5] || user).trim() || user;
+    return {
+      time: time,
+      readable: formatReadableDate(ss, time),
+      user: user,
+      med: med,
+      dose: Number(row[4]) || defaultDose,
+      loggedBy: loggedBy,
+      round: Number(row[6]) || 1
+    };
+  }
+
+  const legacyTime = extractValidTimestamp(row[2]) || extractValidTimestamp(row[0]);
+  if (!legacyTime) return null;
+  const legacyMed = String(row[1] || 'Ibuprofen').trim() || 'Ibuprofen';
+  return {
+    time: legacyTime,
+    readable: formatReadableDate(ss, legacyTime),
+    user: 'Kaia',
+    med: legacyMed,
+    dose: legacyMed === 'Stool Softener' ? 2 : 600,
+    loggedBy: 'Kaia',
+    round: 1
+  };
+}
+
+function ensureLogsSchema(ss, logsSheet) {
+  const lastRow = logsSheet.getLastRow();
+  if (lastRow === 0) {
+    const headerRange = logsSheet.getRange(1, 1, 1, LOGS_HEADER.length);
+    headerRange.setNumberFormat('@');
+    headerRange.setValues([LOGS_HEADER]);
+    return;
+  }
+
+  const data = logsSheet.getDataRange().getValues();
+  let needsMigration = !hasModernHeader(data[0]);
+
+  if (!needsMigration) {
+    for (let i = 1; i < data.length; i++) {
+      const r = data[i];
+      if (isEmptyLogRow(r)) continue;
+      const colABad =
+        r[0] instanceof Date ||
+        typeof r[0] !== 'number' ||
+        r[0] <= MIN_VALID_EPOCH_MS;
+      const colBBad =
+        r[1] instanceof Date ||
+        typeof r[1] !== 'string' ||
+        r[1].indexOf('GMT') !== -1 ||
+        r[1] === 'Invalid Date' ||
+        /:\d{2}:\d{2}/.test(r[1]);
+      const colDBad = String(r[3] || '').trim() === '';
+      if (colABad || colBBad || colDBad) {
+        needsMigration = true;
+        break;
+      }
+    }
+  }
+
+  if (!needsMigration) return;
+
+  const startIdx = isDataRow(data[0]) ? 0 : 1;
+  const migratedRows = [];
+
+  for (let i = startIdx; i < data.length; i++) {
+    const row = data[i];
+    if (isEmptyLogRow(row)) continue;
+
+    const workingRow = row.slice();
+    const hasModernMed = String(workingRow[3] || '').trim() !== '';
+    if (
+      hasModernMed &&
+      workingRow[0] instanceof Date &&
+      isNaN(workingRow[0].getTime())
+    ) {
+      const cell = logsSheet.getRange(i + 1, 1);
+      cell.setNumberFormat('0');
+      SpreadsheetApp.flush();
+      workingRow[0] = cell.getValue();
+    }
+
+    const parsed = parseLogRow(ss, workingRow);
+    if (parsed) {
+      migratedRows.push([
+        parsed.time,
+        parsed.readable,
+        parsed.user,
+        parsed.med,
+        parsed.dose,
+        parsed.loggedBy,
+        parsed.round
+      ]);
+    }
+  }
+
+  const totalRowsToClear = Math.max(lastRow, 1 + migratedRows.length);
+  const totalColsToClear = Math.max(LOGS_HEADER.length, logsSheet.getLastColumn());
+  logsSheet.getRange(1, 1, totalRowsToClear, totalColsToClear).clearContent();
+
+  const headerRange = logsSheet.getRange(1, 1, 1, LOGS_HEADER.length);
+  headerRange.setNumberFormat('@');
+  headerRange.setValues([LOGS_HEADER]);
+
+  if (migratedRows.length > 0) {
+    applyModernRowFormats(logsSheet, 2, migratedRows.length);
+    logsSheet.getRange(2, 1, migratedRows.length, LOGS_HEADER.length).setValues(migratedRows);
+  }
+
+  const totalWritten = 1 + migratedRows.length;
+  if (lastRow > totalWritten) {
+    const trailingCount = lastRow - totalWritten;
+    logsSheet.getRange(totalWritten + 1, 1, trailingCount, 1).setNumberFormat('0');
+    logsSheet.getRange(totalWritten + 1, 2, trailingCount, 1).setNumberFormat('@');
+  }
+}
+
+function appendModernLogRow(ss, logsSheet, timestamp, user, med, dose, loggedBy, round) {
+  const nextRow = Math.max(2, logsSheet.getLastRow() + 1);
+  applyModernRowFormats(logsSheet, nextRow, 1);
+  logsSheet.getRange(nextRow, 1, 1, LOGS_HEADER.length).setValues([[
+    Number(timestamp),
+    formatReadableDate(ss, timestamp),
+    user,
+    med,
+    Number(dose),
+    loggedBy,
+    Number(round)
+  ]]);
+}
+
+function getLogs(ss, sheet) {
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
 
   const data = sheet.getDataRange().getValues();
-  const header = data[0];
-  const isModern = header[0] === 'Timestamp' && header.length >= 7;
-
-  const rows = data.slice(1);
   const parsed = [];
 
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (!row || row.length === 0 || !row[0]) continue;
-
-    if (isModern) {
-      parsed.push({
-        time: Number(row[0]),
-        readable: row[1],
-        user: String(row[2] || 'Kaia'),
-        med: String(row[3] || 'Ibuprofen'),
-        dose: Number(row[4]) || 600,
-        loggedBy: String(row[5] || row[2] || 'Kaia'),
-        round: Number(row[6]) || 1
-      });
-    } else {
-      const timeVal = Number(row[2]) || new Date(row[0]).getTime() || Date.now();
-      const medVal = String(row[1] || 'Ibuprofen');
-      parsed.push({
-        time: timeVal,
-        readable: String(row[0]),
-        user: 'Kaia',
-        med: medVal,
-        dose: medVal === 'Stool Softener' ? 2 : 600,
-        loggedBy: 'Kaia',
-        round: 1
-      });
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    if (isEmptyLogRow(row)) continue;
+    const item = parseLogRow(ss, row);
+    if (item) {
+      parsed.push(item);
     }
   }
 
@@ -307,10 +490,11 @@ function deleteExactLog(sheet, targetUser, targetTime, targetMed) {
   const data = sheet.getDataRange().getValues();
   for (let i = data.length - 1; i >= 1; i--) {
     const row = data[i];
-    const rowTime = Number(row[0]);
+    const rowTime = extractValidTimestamp(row[0]) || extractValidTimestamp(row[1]);
     const rowUser = String(row[2] || '').trim();
     const rowMed = String(row[3] || '').trim();
     if (
+      rowTime &&
       rowUser === targetUser &&
       Math.abs(rowTime - targetTime) < 2000 &&
       (!targetMed || rowMed === targetMed)
@@ -321,24 +505,33 @@ function deleteExactLog(sheet, targetUser, targetTime, targetMed) {
   }
 }
 
-function editExactLog(sheet, targetUser, originalTime, med, newTime, newDose) {
+function editExactLog(ss, sheet, targetUser, originalTime, med, newTime, newDose) {
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return;
 
   const data = sheet.getDataRange().getValues();
   for (let i = data.length - 1; i >= 1; i--) {
     const row = data[i];
-    const rowTime = Number(row[0]);
+    const rowTime = extractValidTimestamp(row[0]) || extractValidTimestamp(row[1]);
     const rowUser = String(row[2] || '').trim();
     const rowMed = String(row[3] || '').trim();
     if (
+      rowTime &&
       rowUser === targetUser &&
       Math.abs(rowTime - originalTime) < 2000 &&
       (!med || rowMed === med)
     ) {
-      sheet.getRange(i + 1, 1).setValue(newTime);
-      sheet.getRange(i + 1, 2).setValue(new Date(newTime).toLocaleString());
-      sheet.getRange(i + 1, 5).setValue(newDose);
+      const colA = sheet.getRange(i + 1, 1);
+      colA.setNumberFormat('0');
+      colA.setValue(Number(newTime));
+
+      const colB = sheet.getRange(i + 1, 2);
+      colB.setNumberFormat('@');
+      colB.setValue(formatReadableDate(ss, newTime));
+
+      const colE = sheet.getRange(i + 1, 5);
+      colE.setNumberFormat('0');
+      colE.setValue(Number(newDose));
       return;
     }
   }
@@ -491,4 +684,20 @@ function scheduleNtfy(ss, user, lastMed, lastDoseTime) {
   } catch (err) {
     Logger.log('Schedule ntfy error: ' + err);
   }
+}
+
+if (typeof module === 'object' && module.exports) {
+  module.exports = {
+    LOGS_HEADER: LOGS_HEADER,
+    formatReadableDate: formatReadableDate,
+    extractValidTimestamp: extractValidTimestamp,
+    hasModernHeader: hasModernHeader,
+    isDataRow: isDataRow,
+    parseLogRow: parseLogRow,
+    ensureLogsSchema: ensureLogsSchema,
+    appendModernLogRow: appendModernLogRow,
+    getLogs: getLogs,
+    deleteExactLog: deleteExactLog,
+    editExactLog: editExactLog
+  };
 }

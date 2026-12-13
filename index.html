@@ -613,6 +613,21 @@
       min-width: 0;
     }
 
+    .log-text {
+      min-width: 0;
+    }
+
+    .schema-notice {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(181, 121, 44, 0.25);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+
     .med-pill {
       width: 28px;
       height: 28px;
@@ -1185,7 +1200,7 @@
         <button type="button" class="sheet-close" onclick="closeModal('modal-edit-dose')">×</button>
       </div>
 
-      <div class="field-label">Time taken</div>
+      <div class="field-label" id="edit-time-label">Time taken</div>
       <input type="time" id="edit-dose-time" class="form-input" />
       <div class="nudge-row">
         <button type="button" class="nudge-btn" onclick="nudgeEditTime(-15)">-15m</button>
@@ -1471,7 +1486,6 @@
           state.settings = normalized
         }
 
-        if (cachedLogs) state.logs = JSON.parse(cachedLogs)
         if (cachedUsers) state.users = JSON.parse(cachedUsers)
         if (cachedQueue) state.queue = JSON.parse(cachedQueue)
         if (cachedOverrides) state.overrides = JSON.parse(cachedOverrides)
@@ -1484,6 +1498,13 @@
           state.currentUser = cachedActiveUser
         } else {
           state.currentUser = state.users[0]
+        }
+
+        if (cachedLogs) {
+          const parsedLogs = JSON.parse(cachedLogs)
+          state.logs = Array.isArray(parsedLogs)
+            ? parsedLogs.map(function (item) { return L.sanitizeLogEntry(item, state.currentUser) })
+            : []
         }
 
         state.loggedBy = cachedAdmin || state.currentUser
@@ -1769,6 +1790,7 @@
       editDeleteArmed = false
 
       document.getElementById('edit-dose-title').innerText = 'Edit · ' + target.med
+      document.getElementById('edit-time-label').innerText = 'Time taken · ' + L.formatLogDate(target.time)
       document.getElementById('edit-dose-time').value = toTimeInput(target.time)
       document.getElementById('edit-amount-label').innerText = target.med === 'Stool Softener' ? 'Tablets' : 'Dose (mg)'
       const amtInput = document.getElementById('edit-dose-amount')
@@ -2089,17 +2111,12 @@
       let incomingLogs = null
       if (Array.isArray(data)) {
         incomingLogs = data.map(function (item) {
-          return {
-            time: Number(item.time) || Date.now(),
-            user: item.user || state.currentUser,
-            med: item.med || 'Ibuprofen',
-            dose: Number(item.dose) || (item.med === 'Stool Softener' ? 2 : 600),
-            loggedBy: item.loggedBy || item.user || state.currentUser,
-            round: Number(item.round) || 1,
-          }
+          return L.sanitizeLogEntry(item, state.currentUser)
         })
       } else if (data.logs) {
-        incomingLogs = data.logs.slice()
+        incomingLogs = (Array.isArray(data.logs) ? data.logs : []).map(function (item) {
+          return L.sanitizeLogEntry(item, state.currentUser)
+        })
         if (data.settings) {
           Object.keys(data.settings).forEach(function (u) {
             const existingLocal = state.settings[u] || {}
@@ -2239,6 +2256,13 @@
         return
       }
 
+      if (userLogs.some(function (l) { return l.corruptedSchema })) {
+        const noticeEl = document.createElement('div')
+        noticeEl.className = 'schema-notice'
+        noticeEl.innerText = 'Google Sheet needs the updated google-script.js deployment (Manage Deployments → New Version) so medication names and timers sync properly.'
+        container.appendChild(noticeEl)
+      }
+
       const now = Date.now()
       const todayKey = L.toLocalDateKey(now)
       const yest = new Date(now)
@@ -2252,10 +2276,10 @@
         if (!map[k]) {
           const label =
             k === todayKey
-              ? 'Today'
+              ? 'Today · ' + L.formatLogDate(now)
               : k === yestKey
-                ? 'Yesterday'
-                : new Date(Number(log.time)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+                ? 'Yesterday · ' + L.formatLogDate(yest.getTime())
+                : L.formatLogDate(log.time)
           map[k] = { key: k, label: label, items: [] }
           groups.push(map[k])
         }
@@ -2278,19 +2302,20 @@
           btn.onclick = function () { openEditDoseModal(log.time, log.med) }
 
           const isIbu = log.med === 'Ibuprofen'
+          const isAceta = log.med === 'Acetaminophen'
           const isStool = log.med === 'Stool Softener'
-          const pillCls = isIbu ? 'ibu' : isStool ? 'stool' : 'aceta'
-          const pillTxt = isIbu ? 'I' : isStool ? 'S' : 'A'
-          const amtText = isStool ? (log.dose || 2) + ' tabs' : (log.dose || 600) + 'mg'
+          const pillCls = isIbu ? 'ibu' : isAceta ? 'aceta' : 'stool'
+          const pillTxt = isIbu ? 'I' : isAceta ? 'A' : isStool ? 'S' : '•'
+          const amtText = isStool ? (log.dose || 2) + ' tabs' : (log.dose || 600) + ' mg'
           const adminText = state.users.length > 1 && log.loggedBy ? ' · by ' + log.loggedBy : ''
           const syncText = log.pending ? ' · saving' : ''
 
           btn.innerHTML =
             '<div class="log-left">' +
               '<span class="med-pill ' + pillCls + '">' + pillTxt + '</span>' +
-              '<div>' +
+              '<div class="log-text">' +
                 '<div class="log-med">' + escapeHtml(log.med) + ' · ' + amtText + '</div>' +
-                '<div class="log-meta">' + formatRelativeTime(log.time) + escapeHtml(adminText + syncText) + '</div>' +
+                '<div class="log-meta">' + L.formatLogDate(log.time) + ' · ' + formatRelativeTime(log.time) + escapeHtml(adminText + syncText) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="log-right">' +
@@ -2458,7 +2483,7 @@
     }
 
     function formatTime(ms) {
-      return new Date(Number(ms)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      return L.formatTime12h(ms)
     }
 
     function formatRelativeTime(ms) {

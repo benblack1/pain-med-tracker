@@ -118,3 +118,55 @@ test('stool softener tracks daily once-a-day state without affecting pain med co
   assert.equal(L.getNextNtfyTarget('Ibuprofen', eveningToday, cfg).targetTime, eveningToday + 6 * HR)
   assert.equal(L.getNextNtfyTarget('Acetaminophen', eveningToday, cfg).targetTime, eveningToday + 4 * HR)
 })
+
+test('formatLogDate and formatTime12h produce compact Dec 13, 2026 and 12-hour AM/PM strings', () => {
+  const tMorning = new Date(2026, 11, 13, 10, 48, 6).getTime()
+  const tMidnight = new Date(2026, 11, 13, 0, 5, 0).getTime()
+  const tNoon = new Date(2026, 11, 13, 12, 30, 0).getTime()
+  const tAfternoon = new Date(2026, 11, 13, 14, 7, 0).getTime()
+
+  assert.equal(L.formatLogDate(tMorning), 'Dec 13, 2026')
+  assert.equal(L.formatTime12h(tMorning), '10:48 AM')
+  assert.equal(L.formatTime12h(tMidnight), '12:05 AM')
+  assert.equal(L.formatTime12h(tNoon), '12:30 PM')
+  assert.equal(L.formatTime12h(tAfternoon), '2:07 PM')
+  assert.equal(L.formatLogDate(null), '')
+  assert.equal(L.formatTime12h('bad'), '')
+})
+
+test('sanitizeLogEntry preserves valid logs and recovers corrupted server date-in-med payloads', () => {
+  const validTime = new Date(2026, 11, 13, 9, 15, 0).getTime()
+  const valid = L.sanitizeLogEntry({
+    time: validTime,
+    readable: 'Dec 13, 2026 9:15 AM',
+    user: 'Kaia',
+    med: 'Acetaminophen',
+    dose: 600,
+    loggedBy: 'Ben',
+    round: 2,
+    pending: true,
+  }, 'Kaia')
+
+  assert.equal(valid.time, validTime)
+  assert.equal(valid.med, 'Acetaminophen')
+  assert.equal(valid.dose, 600)
+  assert.equal(valid.loggedBy, 'Ben')
+  assert.equal(valid.round, 2)
+  assert.equal(valid.pending, true)
+  assert.equal(valid.corruptedSchema, undefined)
+
+  const corrupted = L.sanitizeLogEntry({
+    time: 1797184893774,
+    readable: 'Invalid Date',
+    user: 'Kaia',
+    med: 'Sun Dec 13 2026 10:48:06 GMT-0700 (Mountain Standard Time)',
+    dose: 600,
+    loggedBy: 'Kaia',
+    round: 1,
+  }, 'Kaia')
+
+  assert.equal(corrupted.time, Date.parse('Sun Dec 13 2026 10:48:06 GMT-0700 (Mountain Standard Time)'))
+  assert.equal(corrupted.med, 'Logged Dose')
+  assert.equal(corrupted.corruptedSchema, true)
+  assert.equal(corrupted.dose, 600)
+})

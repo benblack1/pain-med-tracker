@@ -1,5 +1,5 @@
-// Soothe Service Worker v13
-const CACHE_NAME = 'soothe-v13'
+// Soothe Service Worker v14
+const CACHE_NAME = 'soothe-v14'
 const ASSETS = [
   './',
   './index.html',

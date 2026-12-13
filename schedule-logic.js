@@ -7,6 +7,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   const HOURS_MS = 3600 * 1000
   const DAY_MS = 24 * HOURS_MS
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const KNOWN_MEDS = ['Ibuprofen', 'Acetaminophen', 'Stool Softener']
+  const MIN_VALID_EPOCH_MS = 946684800000 // 2000-01-01T00:00:00Z
 
   const KAIA_DEFAULTS = {
     user: 'Kaia',
@@ -352,6 +355,83 @@
     return mins + 'm'
   }
 
+  function formatLogDate(ms) {
+    if (ms === null || ms === undefined || ms === '') return ''
+    const d = new Date(Number(ms))
+    if (isNaN(d.getTime())) return ''
+    return MONTHS_SHORT[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear()
+  }
+
+  function formatTime12h(ms) {
+    if (ms === null || ms === undefined || ms === '') return ''
+    const d = new Date(Number(ms))
+    if (isNaN(d.getTime())) return ''
+    const rawH = d.getHours()
+    const h = rawH % 12 || 12
+    const m = String(d.getMinutes()).padStart(2, '0')
+    const ampm = rawH >= 12 ? 'PM' : 'AM'
+    return h + ':' + m + ' ' + ampm
+  }
+
+  function looksLikeDateString(str) {
+    const s = typeof str === 'string' ? str.trim() : ''
+    if (!s || KNOWN_MEDS.includes(s)) return false
+    if (s === 'Invalid Date') return true
+    if (/\bGMT[+-]?\d/i.test(s) || /\bUTC\b/i.test(s) || /^\d{4}-\d{2}-\d{2}T/.test(s)) return true
+    if (/\d{1,2}:\d{2}/.test(s)) {
+      const parsed = Date.parse(s)
+      if (!isNaN(parsed) && parsed > MIN_VALID_EPOCH_MS) return true
+    }
+    return false
+  }
+
+  function sanitizeLogEntry(raw, fallbackUser) {
+    const item = raw && typeof raw === 'object' ? raw : {}
+    const rawMed = String(item.med || '').trim()
+    const numTime = Number(item.time)
+    const validRawTime = !isNaN(numTime) && numTime > MIN_VALID_EPOCH_MS ? numTime : null
+    const parsedReadable = item.readable ? Date.parse(String(item.readable)) : NaN
+    const validReadableTime = !isNaN(parsedReadable) && parsedReadable > MIN_VALID_EPOCH_MS ? parsedReadable : null
+
+    let time
+    let med
+    let corruptedSchema = false
+
+    if (looksLikeDateString(rawMed)) {
+      const parsedMedTime = Date.parse(rawMed)
+      time = !isNaN(parsedMedTime) && parsedMedTime > MIN_VALID_EPOCH_MS
+        ? parsedMedTime
+        : (validRawTime || Date.now())
+      med = 'Logged Dose'
+      corruptedSchema = true
+    } else {
+      time = validRawTime || validReadableTime || Date.now()
+      med = rawMed || 'Ibuprofen'
+    }
+
+    const user = String(item.user || fallbackUser || 'Kaia').trim() || 'Kaia'
+    const defaultDose = med === 'Stool Softener' ? 2 : 600
+    const dose = Number(item.dose) > 0 ? Number(item.dose) : defaultDose
+    const loggedBy = String(item.loggedBy || user).trim() || user
+    const round = Number(item.round) > 0 ? Number(item.round) : 1
+
+    const result = {
+      time: time,
+      user: user,
+      med: med,
+      dose: dose,
+      loggedBy: loggedBy,
+      round: round,
+    }
+    if (item.pending === true) {
+      result.pending = true
+    }
+    if (corruptedSchema) {
+      result.corruptedSchema = true
+    }
+    return result
+  }
+
   return {
     KAIA_DEFAULTS,
     PRESETS,
@@ -363,5 +443,9 @@
     getNextNtfyTarget,
     formatCountdownHms,
     formatWaitShort,
+    formatLogDate,
+    formatTime12h,
+    looksLikeDateString,
+    sanitizeLogEntry,
   }
 })
