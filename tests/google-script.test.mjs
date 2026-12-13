@@ -151,6 +151,10 @@ class MockSheet {
     return maxCol
   }
 
+  getMaxRows() {
+    return Math.max(20, this.grid.length)
+  }
+
   getRange(row, col, numRows = 1, numCols = 1) {
     return new MockRange(this, row, col, numRows, numCols)
   }
@@ -235,8 +239,11 @@ test('ensureLogsSchema migrates live legacy-header + Invalid Date Col A bug and 
   assert.equal(rows[1][5], 'Kaia')
   assert.equal(rows[1][6], 1)
 
+  assert.equal(GS.SCRIPT_VERSION, 2)
   assert.equal(sheet.getFormat(2, 1), '0')
   assert.equal(sheet.getFormat(2, 2), '@')
+  assert.equal(sheet.getFormat(5, 1), '0')
+  assert.equal(sheet.getFormat(5, 2), '@')
 
   const logs = GS.getLogs(ss, sheet)
   assert.equal(logs.length, 1)
@@ -324,4 +331,31 @@ test('appendModernLogRow, editExactLog, and deleteExactLog set formats and match
   logs = GS.getLogs(ss, sheet)
   assert.equal(logs.length, 1)
   assert.equal(logs[0].med, 'Acetaminophen')
+})
+
+test('ensureLogsSchema recovers Col B ISO/Date when Col A Invalid Date has no flush recovery', () => {
+  const sheet = new MockSheet([
+    GS.LOGS_HEADER,
+    [
+      { value: new Date(NaN), format: 'M/d/yyyy H:mm:ss' },
+      { value: new Date('2026-12-13T15:50:00.000Z'), format: 'M/d/yyyy H:mm:ss' },
+      'Kaia',
+      'Acetaminophen',
+      600,
+      'Kaia',
+      1,
+    ],
+  ])
+  globalThis.SpreadsheetApp = { flush() {} }
+  const ss = new MockSpreadsheet('America/Denver')
+
+  GS.ensureLogsSchema(ss, sheet)
+
+  const rows = sheet.getValuesSnapshot()
+  assert.equal(rows[1][0], 1797177000000)
+  assert.equal(rows[1][1], 'Dec 13, 2026 8:50 AM')
+  assert.equal(sheet.getFormat(2, 1), '0')
+  assert.equal(sheet.getFormat(2, 2), '@')
+  assert.equal(sheet.getFormat(5, 1), '0')
+  assert.equal(sheet.getFormat(5, 2), '@')
 })

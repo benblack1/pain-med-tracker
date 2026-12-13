@@ -10,6 +10,7 @@
 
 const LOGS_HEADER = ['Timestamp', 'ReadableDate', 'User', 'Medication', 'DoseMg', 'LoggedBy', 'Round'];
 const MIN_VALID_EPOCH_MS = 946684800000;
+const SCRIPT_VERSION = 2;
 
 function doGet(e) {
   return handleRequest(e);
@@ -144,6 +145,7 @@ function handleRequest(e) {
 
     const payload = {
       success: true,
+      scriptVersion: SCRIPT_VERSION,
       logs: logs,
       settings: allSettings,
       users: usersList
@@ -420,22 +422,21 @@ function ensureLogsSchema(ss, logsSheet) {
   headerRange.setNumberFormat('@');
   headerRange.setValues([LOGS_HEADER]);
 
-  if (migratedRows.length > 0) {
-    applyModernRowFormats(logsSheet, 2, migratedRows.length);
-    logsSheet.getRange(2, 1, migratedRows.length, LOGS_HEADER.length).setValues(migratedRows);
-  }
+  const maxRows = typeof logsSheet.getMaxRows === 'function'
+    ? Math.max(logsSheet.getMaxRows(), 1 + migratedRows.length)
+    : Math.max(lastRow, 1 + migratedRows.length);
+  applyModernRowFormats(logsSheet, 2, maxRows - 1);
+  SpreadsheetApp.flush();
 
-  const totalWritten = 1 + migratedRows.length;
-  if (lastRow > totalWritten) {
-    const trailingCount = lastRow - totalWritten;
-    logsSheet.getRange(totalWritten + 1, 1, trailingCount, 1).setNumberFormat('0');
-    logsSheet.getRange(totalWritten + 1, 2, trailingCount, 1).setNumberFormat('@');
+  if (migratedRows.length > 0) {
+    logsSheet.getRange(2, 1, migratedRows.length, LOGS_HEADER.length).setValues(migratedRows);
   }
 }
 
 function appendModernLogRow(ss, logsSheet, timestamp, user, med, dose, loggedBy, round) {
   const nextRow = Math.max(2, logsSheet.getLastRow() + 1);
   applyModernRowFormats(logsSheet, nextRow, 1);
+  SpreadsheetApp.flush();
   logsSheet.getRange(nextRow, 1, 1, LOGS_HEADER.length).setValues([[
     Number(timestamp),
     formatReadableDate(ss, timestamp),
@@ -523,14 +524,16 @@ function editExactLog(ss, sheet, targetUser, originalTime, med, newTime, newDose
     ) {
       const colA = sheet.getRange(i + 1, 1);
       colA.setNumberFormat('0');
-      colA.setValue(Number(newTime));
 
       const colB = sheet.getRange(i + 1, 2);
       colB.setNumberFormat('@');
-      colB.setValue(formatReadableDate(ss, newTime));
 
       const colE = sheet.getRange(i + 1, 5);
       colE.setNumberFormat('0');
+
+      SpreadsheetApp.flush();
+      colA.setValue(Number(newTime));
+      colB.setValue(formatReadableDate(ss, newTime));
       colE.setValue(Number(newDose));
       return;
     }
@@ -688,6 +691,7 @@ function scheduleNtfy(ss, user, lastMed, lastDoseTime) {
 
 if (typeof module === 'object' && module.exports) {
   module.exports = {
+    SCRIPT_VERSION: SCRIPT_VERSION,
     LOGS_HEADER: LOGS_HEADER,
     formatReadableDate: formatReadableDate,
     extractValidTimestamp: extractValidTimestamp,

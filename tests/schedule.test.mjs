@@ -170,3 +170,22 @@ test('sanitizeLogEntry preserves valid logs and recovers corrupted server date-i
   assert.equal(corrupted.corruptedSchema, true)
   assert.equal(corrupted.dose, 600)
 })
+
+test('sanitizeLogEntry recovers time: null + ISO readable date without falling back to Dec 31 1969', () => {
+  assert.equal(L.MIN_VALID_EPOCH_MS, 946684800000)
+
+  const recovered = L.sanitizeLogEntry({
+    time: null,
+    readable: '2026-12-13T15:50:00.000Z',
+    user: 'Kaia',
+    med: 'Acetaminophen',
+    dose: 600,
+    loggedBy: 'Kaia',
+    round: 1,
+  }, 'Kaia')
+
+  assert.equal(recovered.time, Date.parse('2026-12-13T15:50:00.000Z'))
+  assert.notEqual(recovered.time, 0)
+  assert.equal(recovered.med, 'Acetaminophen')
+  assert.equal(recovered.corruptedSchema, true)
+})

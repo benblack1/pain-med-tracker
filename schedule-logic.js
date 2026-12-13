@@ -405,7 +405,12 @@
       med = 'Logged Dose'
       corruptedSchema = true
     } else {
-      time = validRawTime || validReadableTime || Date.now()
+      if (validRawTime !== null) {
+        time = validRawTime
+      } else {
+        time = validReadableTime || Date.now()
+        corruptedSchema = true
+      }
       med = rawMed || 'Ibuprofen'
     }
 
@@ -433,6 +438,7 @@
   }
 
   return {
+    MIN_VALID_EPOCH_MS,
     KAIA_DEFAULTS,
     PRESETS,
     createDefaultSettings,

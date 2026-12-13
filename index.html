@@ -1377,6 +1377,8 @@
     let resetRoundArmed = false
     let deleteUserArmed = false
     let selectedAddPreset = 'standard'
+    let swRegistration = null
+    let serverScriptVersion = 0
 
     function init() {
       initTheme()
@@ -1389,6 +1391,7 @@
 
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
+          if (swRegistration) swRegistration.update().catch(function () {})
           updateScheduleUI()
           fetchCloudData(false)
         }
@@ -1489,6 +1492,18 @@
         if (cachedUsers) state.users = JSON.parse(cachedUsers)
         if (cachedQueue) state.queue = JSON.parse(cachedQueue)
         if (cachedOverrides) state.overrides = JSON.parse(cachedOverrides)
+
+        const now = Date.now()
+        const rawDeleted = state.overrides && Array.isArray(state.overrides.deleted) ? state.overrides.deleted : []
+        const rawEdited = state.overrides && Array.isArray(state.overrides.edited) ? state.overrides.edited : []
+        state.overrides = {
+          deleted: rawDeleted.filter(function (d) {
+            return d && d.expiresAt > now && Number(d.time) > L.MIN_VALID_EPOCH_MS
+          }),
+          edited: rawEdited.filter(function (e) {
+            return e && e.expiresAt > now && Number(e.originalTime) > L.MIN_VALID_EPOCH_MS && Number(e.time) > L.MIN_VALID_EPOCH_MS
+          }),
+        }
 
         if (!Array.isArray(state.users) || state.users.length === 0) {
           state.users = ['Kaia']
@@ -1806,6 +1821,7 @@
     function nudgeEditTime(deltaMins) {
       if (!editTarget) return
       editTarget.currentTime += deltaMins * 60_000
+      document.getElementById('edit-time-label').innerText = 'Time taken · ' + L.formatLogDate(editTarget.currentTime)
       document.getElementById('edit-dose-time').value = toTimeInput(editTarget.currentTime)
     }
 
@@ -2086,6 +2102,9 @@
     }
 
     function fetchCloudData(manual) {
+      if (manual && navigator.onLine && swRegistration) {
+        swRegistration.update().catch(function () {})
+      }
       if (!navigator.onLine || state.queue.length > 0) {
         if (manual && !navigator.onLine) updateSyncStatus('offline')
         return
@@ -2105,8 +2124,20 @@
     function applyServerPayload(data) {
       if (!data) return
       const now = Date.now()
-      state.overrides.deleted = (state.overrides.deleted || []).filter(function (d) { return d.expiresAt > now })
-      state.overrides.edited = (state.overrides.edited || []).filter(function (e) { return e.expiresAt > now })
+      state.overrides.deleted = (state.overrides.deleted || []).filter(function (d) {
+        return d && d.expiresAt > now && Number(d.time) > L.MIN_VALID_EPOCH_MS
+      })
+      state.overrides.edited = (state.overrides.edited || []).filter(function (e) {
+        return e && e.expiresAt > now && Number(e.originalTime) > L.MIN_VALID_EPOCH_MS && Number(e.time) > L.MIN_VALID_EPOCH_MS
+      })
+
+      if (!Array.isArray(data) && Number(data.scriptVersion) >= 2) {
+        serverScriptVersion = Number(data.scriptVersion)
+        if (state.queue.length === 0) {
+          state.overrides.deleted = []
+          state.overrides.edited = []
+        }
+      }
 
       let incomingLogs = null
       if (Array.isArray(data)) {
@@ -2259,7 +2290,7 @@
       if (userLogs.some(function (l) { return l.corruptedSchema })) {
         const noticeEl = document.createElement('div')
         noticeEl.className = 'schema-notice'
-        noticeEl.innerText = 'Google Sheet needs the updated google-script.js deployment (Manage Deployments → New Version) so medication names and timers sync properly.'
+        noticeEl.innerText = 'Apps Script is still running an older version. In Apps Script, open Deploy → Manage Deployments → Pencil icon → set Version to "New version" → Deploy.'
         container.appendChild(noticeEl)
       }
 
@@ -2517,7 +2548,16 @@
     }
 
     if ('serviceWorker' in navigator) {
+      const hadController = Boolean(navigator.serviceWorker.controller)
+      let swReloaded = false
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (hadController && !swReloaded) {
+          swReloaded = true
+          window.location.reload()
+        }
+      })
       navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        swRegistration = reg
         reg.update()
       }).catch(function () {})
     }
