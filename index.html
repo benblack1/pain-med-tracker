@@ -1,1930 +1,2498 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Pain Med Sync</title>
-    
-    <!-- Favicons & Icons (SVG + cache-busted for instant tab update) -->
-    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
-    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=4">
-    <link rel="shortcut icon" href="favicon.ico?v=4">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">
-    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=4">
-
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#0a0d14">
-    <link rel="manifest" href="manifest.json">
-
-    <style>
-        :root {
-            /* Palette & Accent Accents */
-            --ibu-color: #f87171;
-            --ibu-gradient: linear-gradient(135deg, #f87171 0%, #dc2626 100%);
-            --ibu-glow: rgba(239, 68, 68, 0.28);
-            --aceta-color: #38bdf8;
-            --aceta-gradient: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
-            --aceta-glow: rgba(56, 189, 248, 0.28);
-            --sync-online: #10b981;
-            --sync-syncing: #f59e0b;
-            --sync-offline: #ef4444;
-            --radius-lg: 18px;
-            --radius-md: 12px;
-            --radius-sm: 8px;
-            --safe-bottom: env(safe-area-inset-bottom, 16px);
-        }
-
-        /* Dark Theme (High legibility, comfortable contrast) */
-        [data-theme="dark"] {
-            --bg-page: #0a0e17;
-            --bg-ambient-1: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.07) 0%, transparent 40%);
-            --bg-ambient-2: radial-gradient(circle at 85% 85%, rgba(248, 113, 113, 0.07) 0%, transparent 40%);
-            --glass-bg: rgba(18, 24, 38, 0.78);
-            --glass-card: rgba(18, 24, 38, 0.72);
-            --glass-border: rgba(255, 255, 255, 0.09);
-            --glass-border-subtle: rgba(255, 255, 255, 0.05);
-            --text-primary: #ffffff;
-            --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
-            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-            --modal-overlay: rgba(0, 0, 0, 0.65);
-            --input-bg: rgba(15, 23, 42, 0.85);
-            --dock-bg: rgba(15, 23, 42, 0.85);
-        }
-
-        /* Light Theme (Crisp, soft, high contrast) */
-        [data-theme="light"] {
-            --bg-page: #f8fafc;
-            --bg-ambient-1: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.1) 0%, transparent 45%);
-            --bg-ambient-2: radial-gradient(circle at 85% 85%, rgba(248, 113, 113, 0.1) 0%, transparent 45%);
-            --glass-bg: rgba(255, 255, 255, 0.88);
-            --glass-card: rgba(255, 255, 255, 0.82);
-            --glass-border: rgba(226, 232, 240, 0.85);
-            --glass-border-subtle: rgba(241, 245, 249, 0.9);
-            --text-primary: #0f172a;
-            --text-secondary: #334155;
-            --text-muted: #64748b;
-            --card-shadow: 0 8px 24px rgba(100, 116, 139, 0.08);
-            --modal-overlay: rgba(15, 23, 42, 0.45);
-            --input-bg: rgba(255, 255, 255, 0.95);
-            --dock-bg: rgba(255, 255, 255, 0.92);
-        }
-
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-        }
-
-        body {
-            margin: 0;
-            padding: 16px 16px calc(78px + var(--safe-bottom)) 16px;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-page);
-            background-image: var(--bg-ambient-1), var(--bg-ambient-2);
-            background-attachment: fixed;
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-            transition: background-color 0.25s ease, color 0.25s ease;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Glass Panel */
-        .glass-panel {
-            background: var(--glass-card);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--card-shadow);
-        }
-
-        /* Header Navigation */
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 12px;
-            padding: 2px 0;
-        }
-
-        .header-title-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .header-logo {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-            border: 1px solid var(--glass-border);
-            display: block;
-        }
-
-        .header-title {
-            font-size: 1.15rem;
-            font-weight: 600;
-            letter-spacing: -0.01em;
-            margin: 0;
-            color: var(--text-primary);
-        }
-
-        .header-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .icon-btn {
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            color: var(--text-secondary);
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.18s ease;
-        }
-
-        .icon-btn:hover {
-            color: var(--text-primary);
-        }
-
-        .icon-btn:active {
-            transform: scale(0.92);
-        }
-
-        .icon-btn svg {
-            width: 18px;
-            height: 18px;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 2;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
-
-        /* Sync Pulse Indicator */
-        .sync-indicator {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background-color: var(--sync-syncing);
-            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
-            transition: background-color 0.3s ease, box-shadow 0.3s ease;
-        }
-        .sync-online { background-color: var(--sync-online); box-shadow: 0 0 8px var(--sync-online); }
-        .sync-syncing { background-color: var(--sync-syncing); animation: pulseDot 1.2s infinite; }
-        .sync-offline { background-color: var(--sync-offline); }
-
-        @keyframes pulseDot {
-            0% { opacity: 0.4; transform: scale(0.9); }
-            50% { opacity: 1; transform: scale(1.15); }
-            100% { opacity: 0.4; transform: scale(0.9); }
-        }
-
-        /* Caregiver Switcher Bar (Only shown if multi-user) */
-        .caregiver-bar {
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 14px;
-            margin-bottom: 12px;
-            border-radius: var(--radius-md);
-            font-size: 0.84rem;
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-        .caregiver-bar.visible {
-            display: flex;
-        }
-        .caregiver-chip {
-            font-weight: 600;
-            color: var(--text-primary);
-            background: rgba(255, 255, 255, 0.06);
-            padding: 2px 8px;
-            border-radius: 10px;
-            border: 1px solid var(--glass-border);
-        }
-
-        /* Main Hero Status Panel */
-        #status-panel {
-            padding: 20px 16px;
-            text-align: center;
-            margin-bottom: 12px;
-            position: relative;
-        }
-
-        .status-label {
-            font-size: 0.82rem;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-
-        #next-dose-time {
-            font-size: 2.3rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            margin: 2px 0 8px 0;
-            color: var(--sync-online);
-            line-height: 1.1;
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum";
-        }
-
-        .wait-time {
-            color: var(--sync-syncing) !important;
-        }
-
-        .recommendation-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 16px;
-            border-radius: 20px;
-            font-size: 0.92rem;
-            font-weight: 600;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--glass-border);
-            margin-top: 2px;
-        }
-
-        .recommendation-badge.ibu {
-            color: var(--ibu-color);
-            background: rgba(248, 113, 113, 0.12);
-            border-color: rgba(248, 113, 113, 0.25);
-        }
-
-        .recommendation-badge.aceta {
-            color: var(--aceta-color);
-            background: rgba(56, 189, 248, 0.12);
-            border-color: rgba(56, 189, 248, 0.25);
-        }
-
-        .last-dose-hint {
-            font-size: 0.78rem;
-            color: var(--text-muted);
-            margin-top: 8px;
-            font-weight: 400;
-        }
-
-        /* Daily Stats (Rolling 24h) */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .stat-card {
-            padding: 12px;
-        }
-
-        .stat-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 0.76rem;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-
-        .stat-val {
-            font-size: 1.05rem;
-            font-weight: 600;
-            margin-bottom: 6px;
-            display: block;
-            color: var(--text-primary);
-        }
-
-        .stat-val.ibu { color: var(--ibu-color); }
-        .stat-val.aceta { color: var(--aceta-color); }
-        .stat-val.warning { color: var(--sync-syncing); }
-        .stat-val.danger { color: var(--sync-offline); }
-
-        .progress-track {
-            height: 5px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        [data-theme="light"] .progress-track {
-            background: rgba(0, 0, 0, 0.07);
-        }
-
-        .progress-fill {
-            height: 100%;
-            border-radius: 8px;
-            width: 0%;
-            transition: width 0.4s ease, background-color 0.3s ease;
-        }
-
-        .fill-ibu { background: var(--ibu-gradient); }
-        .fill-aceta { background: var(--aceta-gradient); }
-        .fill-warning { background: var(--sync-syncing) !important; }
-        .fill-danger { background: var(--sync-offline) !important; }
-
-        /* Action Dose Buttons */
-        .action-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .btn-dose {
-            border: none;
-            border-radius: var(--radius-lg);
-            padding: 18px 10px;
-            color: #ffffff;
-            cursor: pointer;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-            transition: all 0.15s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-        }
-
-        .btn-dose:active {
-            transform: scale(0.96);
-        }
-
-        .btn-dose-name {
-            font-size: 1.1rem;
-            font-weight: 600;
-            letter-spacing: -0.01em;
-            line-height: 1.1;
-        }
-
-        .btn-dose-mg {
-            font-size: 0.82rem;
-            font-weight: 500;
-            opacity: 0.95;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 2px 10px;
-            border-radius: 12px;
-        }
-
-        .btn-ibu {
-            background: var(--ibu-gradient);
-            box-shadow: 0 8px 20px var(--ibu-glow);
-        }
-
-        .btn-aceta {
-            background: var(--aceta-gradient);
-            box-shadow: 0 8px 20px var(--aceta-glow);
-        }
-
-        /* History Log Section */
-        .history-card {
-            padding: 14px 16px;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 180px;
-            margin-bottom: 10px;
-        }
-
-        .history-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-bottom: 8px;
-            border-bottom: 1px solid var(--glass-border);
-            margin-bottom: 4px;
-        }
-
-        .history-title-wrap {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .history-title {
-            font-size: 0.92rem;
-            font-weight: 600;
-            margin: 0;
-            color: var(--text-primary);
-        }
-
-        .round-tag {
-            font-size: 0.7rem;
-            font-weight: 500;
-            padding: 2px 7px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--glass-border);
-            color: var(--text-secondary);
-        }
-
-        .history-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .btn-subtle {
-            background: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--radius-sm);
-            padding: 4px 8px;
-            font-size: 0.76rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .btn-subtle:active {
-            transform: scale(0.95);
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        #log-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            flex-grow: 1;
-            overflow-y: auto;
-            max-height: 280px;
-        }
-
-        .log-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 9px 2px;
-            border-bottom: 1px solid var(--glass-border);
-            font-size: 0.88rem;
-        }
-
-        .log-item:last-child {
-            border-bottom: none;
-        }
-
-        .log-item.pending {
-            opacity: 0.55;
-            font-style: italic;
-        }
-
-        .log-left {
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-
-        .log-med-name {
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .log-med-name.ibu { color: var(--ibu-color); }
-        .log-med-name.aceta { color: var(--aceta-color); }
-
-        .log-meta {
-            font-size: 0.74rem;
-            color: var(--text-muted);
-            font-weight: 400;
-        }
-
-        .log-right {
-            text-align: right;
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-
-        .log-time {
-            font-size: 0.84rem;
-            font-weight: 500;
-            color: var(--text-primary);
-        }
-
-        .log-rel {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            font-weight: 400;
-        }
-
-        .empty-history {
-            text-align: center;
-            color: var(--text-muted);
-            padding: 28px 0;
-            font-size: 0.85rem;
-            font-weight: 400;
-        }
-
-        /* Bottom Floating User Dock */
-        .user-dock-container {
-            position: fixed;
-            bottom: calc(10px + var(--safe-bottom));
-            left: 16px;
-            right: 16px;
-            z-index: 90;
-            pointer-events: none;
-        }
-
-        .user-dock {
-            pointer-events: auto;
-            background: var(--dock-bg);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid var(--glass-border);
-            border-radius: 36px;
-            padding: 5px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-            overflow-x: auto;
-            scrollbar-width: none;
-        }
-
-        .user-dock::-webkit-scrollbar {
-            display: none;
-        }
-
-        .user-tab {
-            flex: 1;
-            min-width: 76px;
-            border: none;
-            background: transparent;
-            color: var(--text-secondary);
-            font-size: 0.86rem;
-            font-weight: 500;
-            padding: 8px 12px;
-            border-radius: 24px;
-            cursor: pointer;
-            transition: all 0.18s ease;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        .user-tab.active {
-            color: var(--text-primary);
-            background: var(--glass-card);
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-            font-weight: 600;
-        }
-
-        .user-tab-add {
-            flex: 0 0 38px;
-            min-width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: transparent;
-            border: 1px dashed var(--glass-border);
-            color: var(--text-secondary);
-            font-size: 1.1rem;
-            padding: 0;
-        }
-
-        /* Modal Sheets & Touch Drag Down */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: var(--modal-overlay);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            z-index: 100;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.22s ease;
-        }
-
-        .modal-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-sheet {
-            width: 100%;
-            max-width: 520px;
-            max-height: 86vh;
-            background: var(--glass-card);
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-            padding: 14px 18px calc(24px + var(--safe-bottom)) 18px;
-            transform: translateY(100%);
-            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow-y: auto;
-            touch-action: pan-y;
-        }
-
-        .modal-overlay.active .modal-sheet {
-            transform: translateY(0);
-        }
-
-        /* Interactive Drag Handle */
-        .drag-handle-container {
-            width: 100%;
-            padding: 6px 0 14px 0;
-            display: flex;
-            justify-content: center;
-            cursor: grab;
-            touch-action: none;
-        }
-
-        .drag-handle {
-            width: 44px;
-            height: 5px;
-            background: var(--text-muted);
-            opacity: 0.35;
-            border-radius: 4px;
-            transition: opacity 0.2s ease, transform 0.2s ease;
-        }
-
-        .drag-handle-container:hover .drag-handle {
-            opacity: 0.6;
-        }
-
-        .modal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 16px;
-        }
-
-        .modal-title {
-            font-size: 1.15rem;
-            font-weight: 600;
-            margin: 0;
-            color: var(--text-primary);
-        }
-
-        .form-group {
-            margin-bottom: 14px;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 0.8rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            margin-bottom: 5px;
-        }
-
-        .form-control {
-            width: 100%;
-            padding: 11px 13px;
-            background: var(--input-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--radius-md);
-            color: var(--text-primary);
-            font-size: 0.92rem;
-            outline: none;
-            transition: border-color 0.18s ease;
-        }
-
-        .form-control:focus {
-            border-color: var(--aceta-color);
-        }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-top: 1px solid var(--glass-border);
-            border-bottom: 1px solid var(--glass-border);
-            margin: 12px 0;
-        }
-
-        .toggle-switch {
-            position: relative;
-            display: inline-block;
-            width: 46px;
-            height: 26px;
-        }
-
-        .toggle-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .toggle-slider {
-            position: absolute;
-            cursor: pointer;
-            inset: 0;
-            background-color: rgba(255, 255, 255, 0.15);
-            border-radius: 30px;
-            transition: 0.25s ease;
-            border: 1px solid var(--glass-border);
-        }
-
-        .toggle-slider:before {
-            position: absolute;
-            content: "";
-            height: 18px;
-            width: 18px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            border-radius: 50%;
-            transition: 0.25s ease;
-        }
-
-        input:checked + .toggle-slider {
-            background-color: var(--sync-online);
-        }
-
-        input:checked + .toggle-slider:before {
-            transform: translateX(20px);
-        }
-
-        .btn-full {
-            width: 100%;
-            padding: 13px;
-            border: none;
-            border-radius: var(--radius-md);
-            font-size: 0.95rem;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 6px;
-            transition: transform 0.15s ease, opacity 0.15s ease;
-        }
-
-        .btn-full:active {
-            transform: scale(0.98);
-        }
-
-        .btn-primary {
-            background: var(--aceta-gradient);
-            color: #ffffff;
-            box-shadow: 0 4px 14px var(--aceta-glow);
-        }
-
-        .btn-warning {
-            background: rgba(245, 158, 11, 0.15);
-            border: 1px solid rgba(245, 158, 11, 0.3);
-            color: var(--sync-syncing);
-        }
-
-        .btn-danger {
-            background: rgba(239, 68, 68, 0.12);
-            border: 1px solid rgba(239, 68, 68, 0.28);
-            color: var(--sync-offline);
-        }
-
-        .help-tip {
-            font-size: 0.74rem;
-            color: var(--text-muted);
-            line-height: 1.4;
-            margin-top: 4px;
-        }
-
-        .preset-badge-group {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 6px;
-        }
-
-        .preset-badge {
-            font-size: 0.78rem;
-            font-weight: 500;
-            padding: 5px 11px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            color: var(--text-secondary);
-            cursor: pointer;
-        }
-
-        .preset-badge.selected {
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--aceta-color);
-            border-color: rgba(56, 189, 248, 0.35);
-            font-weight: 600;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Soothe — Medication Tracker</title>
+  <meta name="description" content="Calm postpartum medication rotation tracker synced across devices" />
+
+  <!-- Icons -->
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=5" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png?v=5" />
+  <link rel="shortcut icon" href="./favicon.ico?v=5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5" />
+
+  <!-- iOS Standalone PWA Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Soothe" />
+  <meta name="theme-color" content="#FAF7F2" id="theme-color-meta" />
+  <link rel="manifest" href="./manifest.json?v=5" />
+
+  <!-- iOS Launch Splash Screens (Warm Day + 3 AM OLED Night) -->
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1320x2868-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1320x2868-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1290x2796-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1290x2796-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1284x2778-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1284x2778-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1206x2622-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1206x2622-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1179x2556-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1179x2556-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1170x2532-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1170x2532-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-1080x2340-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-1080x2340-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-828x1792-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-828x1792-dark.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" href="./splash/apple-splash-750x1334-light.png" />
+  <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" href="./splash/apple-splash-750x1334-dark.png" />
+
+  <!-- Prevent theme flash before app boots -->
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('pain_theme') || 'auto';
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var meta = document.getElementById('theme-color-meta');
+        if (meta) meta.setAttribute('content', dark ? '#000000' : '#FAF7F2');
+      } catch (_) {}
+    })();
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EDE4;
+      --ink: #2C231F;
+      --muted: #7C6E66;
+      --border: rgba(44, 35, 31, 0.08);
+      --ibu: #CF7D64;
+      --ibu-fill: #CF7D64;
+      --ibu-soft: #F9EAE4;
+      --ibu-ink: #8E4732;
+      --ibu-border: rgba(207, 125, 100, 0.25);
+      --ibu-ring: rgba(207, 125, 100, 0.16);
+      --aceta: #5F8B8B;
+      --aceta-fill: #5F8B8B;
+      --aceta-soft: #E6F0EF;
+      --aceta-ink: #345C5C;
+      --aceta-border: rgba(95, 139, 139, 0.25);
+      --aceta-ring: rgba(95, 139, 139, 0.18);
+      --stool-soft: #F3EDE4;
+      --stool-ink: #5D5048;
+      --ok: #5B8C6B;
+      --ok-soft: #E8F2EB;
+      --warn: #B5792C;
+      --warn-bg: #FDF3E3;
+      --danger: #C2584A;
+      --end-bg: #2C231F;
+      --end-ink: #FAF7F2;
+      --shadow: 0 4px 16px rgba(44, 35, 31, 0.06);
+      --shadow-lg: 0 12px 32px rgba(44, 35, 31, 0.16);
+      --font-sans: ui-rounded, -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", system-ui, sans-serif;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #141210;
+      --surface-soft: #1E1A17;
+      --ink: #EDE3D7;
+      --muted: #9A8D82;
+      --border: rgba(237, 227, 215, 0.10);
+      --ibu: #C98268;
+      --ibu-fill: #8B4E3B;
+      --ibu-soft: #2A1D19;
+      --ibu-ink: #F2B59E;
+      --ibu-border: rgba(201, 130, 104, 0.26);
+      --ibu-ring: rgba(201, 130, 104, 0.20);
+      --aceta: #6F9794;
+      --aceta-fill: #3D6260;
+      --aceta-soft: #172423;
+      --aceta-ink: #A3C9C6;
+      --aceta-border: rgba(111, 151, 148, 0.26);
+      --aceta-ring: rgba(111, 151, 148, 0.20);
+      --stool-soft: #1E1A17;
+      --stool-ink: #D5C8BC;
+      --ok: #78A886;
+      --ok-soft: #18271D;
+      --warn: #E5B97B;
+      --warn-bg: #261E14;
+      --danger: #DF7A6D;
+      --end-bg: #26211E;
+      --end-ink: #F2E7DC;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.50);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+      padding-left: max(18px, env(safe-area-inset-left));
+      padding-right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .app-shell.with-dock {
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(62, 102, 100, 0.26);
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+
+    .sync-dot.online { background: var(--ok); }
+    .sync-dot.syncing { background: var(--warn); animation: soothePulse 1.4s ease-in-out infinite; }
+    .sync-dot.offline { background: var(--danger); }
+
+    @keyframes soothePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.78); }
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Caregiver Bar (only shown if >1 profile exists) */
+    .caregiver-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 9px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .caregiver-bar.visible { display: flex; }
+    .caregiver-bar strong { color: var(--ink); }
+    .caregiver-chip {
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 18px 18px 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hero-ready {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ok);
+      line-height: 1.15;
+      margin: 2px 0 8px;
+    }
+
+    .hero-countdown {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.08;
+      color: var(--ink);
+      margin: 2px 0 9px;
+    }
+
+    .cue-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .cue-pill.ibu { background: var(--ibu-soft); color: var(--ibu-ink); }
+    .cue-pill.aceta { background: var(--aceta-soft); color: var(--aceta-ink); }
+    .cue-pill.either { background: var(--ok-soft); color: var(--ok); }
+
+    .hero-sub {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* 24h Limits */
+    .limits-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .limit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .limit-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .limit-val {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 3px 0 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .limit-val.warning { color: var(--warn); }
+    .limit-val.danger { color: var(--danger); }
+
+    .progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background-color 0.25s ease;
+    }
+
+    .fill-ibu { background: var(--ibu); }
+    .fill-aceta { background: var(--aceta); }
+    .fill-warning { background: var(--warn) !important; }
+    .fill-danger { background: var(--danger) !important; }
+
+    /* Big Thumb-Zone Dose Buttons */
+    .dose-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .dose-btn {
+      position: relative;
+      min-height: 112px;
+      border-radius: 26px;
+      border: 1.5px solid transparent;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dose-btn:active { transform: scale(0.96); }
+
+    .dose-btn.ibu {
+      background: var(--ibu-soft);
+      color: var(--ibu-ink);
+      border-color: var(--ibu-border);
+    }
+
+    .dose-btn.aceta {
+      background: var(--aceta-soft);
+      color: var(--aceta-ink);
+      border-color: var(--aceta-border);
+    }
+
+    .dose-btn.recommended.ibu {
+      border-color: var(--ibu);
+      box-shadow: 0 0 0 3px var(--ibu-ring);
+    }
+
+    .dose-btn.recommended.aceta {
+      border-color: var(--aceta);
+      box-shadow: 0 0 0 3px var(--aceta-ring);
+    }
+
+    .next-badge {
+      position: absolute;
+      top: -10px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .next-badge.ibu { background: var(--ibu); }
+    .next-badge.aceta { background: var(--aceta); }
+
+    .dose-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .dose-mg {
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.92;
+    }
+
+    .dose-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.82;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Slim Evening Stool Softener Card */
+    .stool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stool-card.hidden { display: none; }
+
+    .stool-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .stool-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .stool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .stool-btn:active { transform: scale(0.96); }
+
+    .stool-btn.done {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: transparent;
+    }
+
+    /* Recent Doses */
+    .log-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .log-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .log-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .round-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .log-add-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .log-add-btn:hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .day-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 2px 4px 4px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-row {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .log-row:active { transform: scale(0.99); }
+    .log-row.pending { opacity: 0.72; }
+
+    .log-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .med-pill {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .med-pill.ibu { background: var(--ibu-soft); color: var(--ibu-ink); }
+    .med-pill.aceta { background: var(--aceta-soft); color: var(--aceta-ink); }
+    .med-pill.stool { background: var(--stool-soft); color: var(--stool-ink); }
+
+    .log-med {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .log-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .log-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .log-time {
+      font-size: 13.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-chev {
+      font-size: 16px;
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .empty-log {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Multi-User Dock (Hidden unless 2+ profiles exist) */
+    .user-dock-wrap {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      justify-content: center;
+      padding: 0 18px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .user-dock-wrap.visible { display: flex; }
+
+    .user-dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 404px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--shadow-lg);
+      overflow-x: auto;
+    }
+
+    .user-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .user-tab.active {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    /* Undo Toast */
+    .undo-toast-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      display: none;
+      justify-content: center;
+      padding: 0 18px;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .undo-toast-wrap.visible { display: flex; }
+
+    .undo-toast {
+      width: 100%;
+      max-width: 404px;
+      pointer-events: auto;
+      background: var(--end-bg);
+      color: var(--end-ink);
+      border-radius: 18px;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .undo-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: inherit;
+      border-radius: 11px;
+      padding: 6px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Sheets */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.active { display: flex; }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 28px 28px 0 0;
+      padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .sheet-grab {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--aceta);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 13px;
+      padding: 9px 13px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .chip-btn.selected {
+      background: var(--end-bg);
+      color: var(--end-ink);
+      border-color: var(--end-bg);
+    }
+
+    .chip-btn.selected-ibu {
+      background: var(--ibu-fill);
+      color: #ffffff;
+      border-color: var(--ibu-fill);
+    }
+
+    .chip-btn.selected-aceta {
+      background: var(--aceta-fill);
+      color: #ffffff;
+      border-color: var(--aceta-fill);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-soft);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    .toggle-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .toggle-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.28);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s ease;
+    }
+
+    input:checked + .slider { background: var(--ok); }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    .primary-btn {
+      margin-top: 16px;
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 17px;
+      background: var(--end-bg);
+      color: var(--end-ink);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      margin-top: 8px;
+      width: 100%;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      margin-top: 8px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .danger-btn.confirm {
+      background: rgba(194, 88, 74, 0.14);
+    }
+
+    .inline-status {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .nudge-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .nudge-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 11px;
+      padding: 8px 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sync-dot.syncing { animation: none; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
-<body data-theme="dark">
+<body>
+  <main class="app-shell" id="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="./favicon.svg?v=5" alt="" width="26" height="26" style="display:block;width:26px;height:26px;" />
+        </span>
+        <h1 class="brand-name">Soothe</h1>
+      </div>
 
-    <!-- Top Header Navigation -->
-    <header class="header">
-        <div class="header-title-box">
-            <img src="favicon.svg?v=4" alt="Logo" class="header-logo">
-            <h1 class="header-title">Pain Med Sync</h1>
-        </div>
-
-        <div class="header-controls">
-            <!-- Sync Indicator Dot -->
-            <div id="sync-dot" class="sync-indicator sync-syncing" title="Sync Status"></div>
-            
-            <!-- Light/Dark Theme Switcher -->
-            <button class="icon-btn" id="btn-theme" title="Toggle Theme" onclick="toggleTheme()">
-                <svg id="theme-icon" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                </svg>
-            </button>
-
-            <!-- Settings Gear Button -->
-            <button class="icon-btn" id="btn-settings" title="Settings" onclick="openSettingsModal()">
-                <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-            </button>
-        </div>
+      <div class="header-actions">
+        <button type="button" class="sync-btn" id="btn-sync" onclick="fetchCloudData(true)" title="Sync with Google Sheet">
+          <span class="sync-dot syncing" id="sync-dot"></span>
+          <span id="sync-label">Sync</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme" onclick="toggleQuickTheme()" aria-label="Toggle night mode" title="Toggle Day / 3 AM Night"></button>
+        <button type="button" class="icon-btn" id="btn-settings" onclick="openSettingsModal()" aria-label="Open settings" title="Settings &amp; Sync">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="19" cy="12" r="1"></circle>
+            <circle cx="5" cy="12" r="1"></circle>
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <!-- Caregiver Bar (Displayed when multiple users exist) -->
-    <div id="caregiver-bar" class="caregiver-bar glass-panel" onclick="cycleLoggedBy()">
-        <span>Patient: <strong id="bar-user-name">Ben</strong></span>
-        <span>Administered by: <span class="caregiver-chip" id="bar-logged-by">Ben ▾</span></span>
+    <!-- Shown only if 2+ profiles exist -->
+    <div id="caregiver-bar" class="caregiver-bar" onclick="cycleLoggedBy()">
+      <span>Tracking: <strong id="bar-user-name">Kaia</strong></span>
+      <span>Logged by <span class="caregiver-chip" id="bar-logged-by">Kaia ▾</span></span>
     </div>
 
-    <!-- Main Status Hero Card -->
-    <main id="status-panel" class="glass-panel">
-        <div class="status-label" id="status-title">Checking Schedule...</div>
-        <div id="next-dose-time">--:--</div>
-        <div id="recommendation" class="recommendation-badge">Start dose</div>
-        <div id="last-dose-hint" class="last-dose-hint">No doses logged yet</div>
-    </main>
-
-    <!-- Rolling 24-Hour Stats Grid -->
-    <section class="stats-grid">
-        <div class="stat-card glass-panel">
-            <div class="stat-header">
-                <span>Ibuprofen (24h)</span>
-                <span id="stat-ibu-pct">0%</span>
-            </div>
-            <span class="stat-val ibu" id="stat-ibu-val">0 / 2400 mg</span>
-            <div class="progress-track">
-                <div class="progress-fill fill-ibu" id="stat-ibu-bar"></div>
-            </div>
-        </div>
-
-        <div class="stat-card glass-panel">
-            <div class="stat-header">
-                <span>Acetaminophen (24h)</span>
-                <span id="stat-aceta-pct">0%</span>
-            </div>
-            <span class="stat-val aceta" id="stat-aceta-val">0 / 3000 mg</span>
-            <div class="progress-track">
-                <div class="progress-fill fill-aceta" id="stat-aceta-bar"></div>
-            </div>
-        </div>
+    <!-- Hero Status Card -->
+    <section class="hero-card" id="status-panel" aria-label="Next medication status">
+      <div class="hero-eyebrow" id="hero-eyebrow">Kaia · Checking...</div>
+      <div id="hero-main" class="hero-ready">Ready Now</div>
+      <div id="hero-cue" class="cue-pill">Start with either medication</div>
+      <p id="hero-sub" class="hero-sub">Ibuprofen 600mg (6h) · Acetaminophen 600mg (4h)</p>
     </section>
 
-    <!-- Big Action Dose Buttons -->
-    <section class="action-grid">
-        <button id="btn-dose-ibu" class="btn-dose btn-ibu" onclick="logDose('Ibuprofen')">
-            <span class="btn-dose-name">Ibuprofen</span>
-            <span class="btn-dose-mg" id="lbl-ibu-dose">400 mg</span>
-        </button>
+    <!-- Rolling 24h Limits -->
+    <section class="limits-grid" aria-label="24-hour intake totals">
+      <div class="limit-card">
+        <div class="limit-top">
+          <span>Ibuprofen 24h</span>
+          <span id="stat-ibu-pct">0%</span>
+        </div>
+        <div class="limit-val" id="stat-ibu-val">0 / 2400 mg</div>
+        <div class="progress-track"><div class="progress-fill fill-ibu" id="stat-ibu-bar"></div></div>
+      </div>
 
-        <button id="btn-dose-aceta" class="btn-dose btn-aceta" onclick="logDose('Acetaminophen')">
-            <span class="btn-dose-name">Acetaminophen</span>
-            <span class="btn-dose-mg" id="lbl-aceta-dose">500 mg</span>
-        </button>
+      <div class="limit-card">
+        <div class="limit-top">
+          <span>Acetaminophen 24h</span>
+          <span id="stat-aceta-pct">0%</span>
+        </div>
+        <div class="limit-val" id="stat-aceta-val">0 / 3600 mg</div>
+        <div class="progress-track"><div class="progress-fill fill-aceta" id="stat-aceta-bar"></div></div>
+      </div>
     </section>
 
-    <!-- History Log Section -->
-    <section class="history-card glass-panel">
-        <div class="history-header">
-            <div class="history-title-wrap">
-                <h2 class="history-title">History</h2>
-                <span class="round-tag" id="lbl-round-tag">Round 1</span>
-            </div>
-            <div class="history-actions">
-                <button class="btn-subtle" onclick="promptResetRound()">New Round</button>
-                <button class="btn-subtle" onclick="undoDose()">Undo Last</button>
-            </div>
-        </div>
+    <!-- Big 1-Tap Thumb Buttons -->
+    <section class="dose-grid" aria-label="Log pain medication">
+      <button type="button" id="btn-dose-ibu" class="dose-btn ibu" onclick="logDose('Ibuprofen')">
+        <span class="next-badge ibu" id="badge-ibu" style="display:none;">Ready</span>
+        <span class="dose-name">Ibuprofen</span>
+        <span class="dose-mg" id="lbl-ibu-dose">600 mg</span>
+        <span class="dose-sub" id="sub-ibu">Ready now</span>
+      </button>
 
-        <ul id="log-list">
-            <!-- Dynamic log items -->
-        </ul>
+      <button type="button" id="btn-dose-aceta" class="dose-btn aceta" onclick="logDose('Acetaminophen')">
+        <span class="next-badge aceta" id="badge-aceta" style="display:none;">Ready</span>
+        <span class="dose-name">Acetaminophen</span>
+        <span class="dose-mg" id="lbl-aceta-dose">600 mg</span>
+        <span class="dose-sub" id="sub-aceta">Ready now</span>
+      </button>
     </section>
 
-    <!-- Bottom Multi-User Dock -->
-    <div class="user-dock-container">
-        <nav class="user-dock" id="user-dock">
-            <!-- User Tabs generated dynamically -->
-        </nav>
-    </div>
+    <!-- Slim Evening Stool Softener Row -->
+    <section class="stool-card" id="stool-card" aria-label="Evening stool softener">
+      <div>
+        <div class="stool-title">Stool Softener</div>
+        <div class="stool-sub" id="stool-sub">Evening · 2 tablets</div>
+      </div>
+      <button type="button" class="stool-btn" id="stool-btn" onclick="toggleStoolSoftener()">Mark taken</button>
+    </section>
 
-    <!-- SETTINGS MODAL SHEET -->
-    <div class="modal-overlay" id="modal-settings" onclick="closeModalOnBackdrop(event, 'modal-settings')">
-        <div class="modal-sheet" id="sheet-settings">
-            <!-- Interactive Drag Handle (Drag down to dismiss) -->
-            <div class="drag-handle-container" id="drag-handle-settings">
-                <div class="drag-handle"></div>
-            </div>
-
-            <div class="modal-header">
-                <h3 class="modal-title">Settings & Profile</h3>
-                <button class="icon-btn" onclick="closeSettingsModal()">✕</button>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Profile Name</label>
-                <input type="text" id="cfg-user-name" class="form-control" placeholder="e.g. Ben">
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Ibuprofen Dose (mg)</label>
-                    <input type="number" id="cfg-dose-ibu" class="form-control" step="100" min="100">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Ibuprofen 24h Max (mg)</label>
-                    <input type="number" id="cfg-limit-ibu" class="form-control" step="200" min="400">
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Aceta. Dose (mg)</label>
-                    <input type="number" id="cfg-dose-aceta" class="form-control" step="50" min="100">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Aceta. 24h Max (mg)</label>
-                    <input type="number" id="cfg-limit-aceta" class="form-control" step="250" min="500">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Alternating Rotation Interval (Hours)</label>
-                <input type="number" id="cfg-interval" class="form-control" step="0.5" min="1" max="12">
-                <div class="help-tip">Standard rotation: 4 hours alternating while awake.</div>
-            </div>
-
-            <!-- Push Notifications (ntfy.sh) -->
-            <div class="toggle-row">
-                <div>
-                    <strong style="font-size:0.92rem;">Push Notifications</strong>
-                    <div class="help-tip">Remind when next dose is eligible</div>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="cfg-ntfy-toggle">
-                    <span class="toggle-slider"></span>
-                </label>
-            </div>
-
-            <div class="form-group" id="ntfy-topic-container">
-                <label class="form-label">ntfy.sh Channel Topic</label>
-                <input type="text" id="cfg-ntfy-topic" class="form-control" placeholder="e.g. painmed-ben-9281">
-                <div class="help-tip">
-                    Install the free <strong>ntfy</strong> app (iOS / Android) and subscribe to this channel name, or visit 
-                    <a href="#" id="link-ntfy-web" target="_blank" style="color:var(--aceta-color);">ntfy.sh</a> to receive push alerts.
-                </div>
-                <button type="button" class="btn-subtle" style="margin-top:8px;" onclick="testNtfy()">🔔 Send Test Notification</button>
-            </div>
-
-            <!-- Device Caregiver Setting -->
-            <div class="form-group">
-                <label class="form-label">Default Caregiver on this Phone</label>
-                <input type="text" id="cfg-device-admin" class="form-control" placeholder="e.g. Ben">
-                <div class="help-tip">Stamped as "Administered by" when logging doses.</div>
-            </div>
-
-            <!-- Google Script URL -->
-            <div class="form-group">
-                <label class="form-label">Google Sheet Web App URL</label>
-                <input type="text" id="cfg-script-url" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
-            </div>
-
-            <!-- Modal Action Buttons -->
-            <button class="btn-full btn-primary" onclick="saveSettingsFromModal()">Save & Sync Settings</button>
-            <button class="btn-full btn-warning" style="margin-top:8px;" onclick="promptResetRound()">Start New Round / Reset Totals</button>
-            
-            <!-- Delete Profile Button (only available if > 1 user) -->
-            <button class="btn-full btn-danger" id="btn-delete-user" style="margin-top:8px; display:none;" onclick="confirmDeleteUser()">Delete This Profile</button>
+    <!-- Recent Doses -->
+    <section class="log-section" aria-label="Recent doses">
+      <div class="log-header">
+        <div class="log-title-wrap">
+          <h2 class="log-title">Recent Doses</h2>
+          <span class="round-tag" id="lbl-round-tag">Round 1</span>
         </div>
+        <button type="button" class="log-add-btn" onclick="openLogPastModal()">+ Log past</button>
+      </div>
+      <div id="log-list"></div>
+    </section>
+  </main>
+
+  <!-- Multi-User Dock (Hidden unless 2+ profiles exist) -->
+  <div class="user-dock-wrap" id="user-dock-wrap">
+    <nav class="user-dock" id="user-dock"></nav>
+  </div>
+
+  <!-- 8-Second Undo Toast -->
+  <div class="undo-toast-wrap" id="undo-toast-wrap" role="status" aria-live="polite">
+    <div class="undo-toast">
+      <span id="undo-toast-msg">Dose logged</span>
+      <button type="button" class="undo-btn" onclick="undoLastAction()">Undo</button>
     </div>
+  </div>
 
-    <!-- ADD USER MODAL -->
-    <div class="modal-overlay" id="modal-add-user" onclick="closeModalOnBackdrop(event, 'modal-add-user')">
-        <div class="modal-sheet" id="sheet-add-user">
-            <div class="drag-handle-container" id="drag-handle-add-user">
-                <div class="drag-handle"></div>
-            </div>
-            <div class="modal-header">
-                <h3 class="modal-title">Add New Person</h3>
-                <button class="icon-btn" onclick="closeAddUserModal()">✕</button>
-            </div>
+  <!-- LOG PAST SHEET -->
+  <div class="sheet-backdrop" id="modal-log-past" onclick="closeModalOnBackdrop(event, 'modal-log-past')">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Log Missed Dose">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h3 class="sheet-title">Log Missed Dose</h3>
+        <button type="button" class="sheet-close" onclick="closeModal('modal-log-past')">×</button>
+      </div>
 
-            <div class="form-group">
-                <label class="form-label">Name</label>
-                <input type="text" id="new-user-name" class="form-control" placeholder="e.g. Sarah">
-            </div>
+      <div class="field-label">Medication</div>
+      <div class="chip-row" id="past-med-chips">
+        <button type="button" class="chip-btn selected-ibu" onclick="selectPastMed('Ibuprofen', this)">Ibuprofen</button>
+        <button type="button" class="chip-btn" onclick="selectPastMed('Acetaminophen', this)">Acetaminophen</button>
+        <button type="button" class="chip-btn" onclick="selectPastMed('Stool Softener', this)">Stool Softener</button>
+      </div>
 
-            <div class="form-group">
-                <label class="form-label">Starting Dosage Preset</label>
-                <div class="preset-badge-group">
-                    <span class="preset-badge selected" onclick="selectPreset('ben', this)">Ben: 400mg / 500mg (4h)</span>
-                    <span class="preset-badge" onclick="selectPreset('postpartum', this)">Postpartum: 600mg / 1000mg (4h)</span>
-                    <span class="preset-badge" onclick="selectPreset('standard', this)">Standard: 400mg / 650mg (4h)</span>
-                </div>
-            </div>
+      <div class="field-label">When it was taken</div>
+      <div class="chip-row" id="past-when-chips">
+        <button type="button" class="chip-btn selected" onclick="selectPastWhen(15, this)">15m ago</button>
+        <button type="button" class="chip-btn" onclick="selectPastWhen(30, this)">30m ago</button>
+        <button type="button" class="chip-btn" onclick="selectPastWhen(60, this)">1h ago</button>
+        <button type="button" class="chip-btn" onclick="selectPastWhen(120, this)">2h ago</button>
+        <button type="button" class="chip-btn" onclick="selectPastWhen('custom', this)">Custom</button>
+      </div>
 
-            <button class="btn-full btn-primary" onclick="confirmAddUser()">Add Person</button>
+      <div id="past-custom-wrap" style="display:none; margin-top: 10px;">
+        <label class="mini-lbl" for="past-custom-time">Exact time</label>
+        <input type="time" id="past-custom-time" class="form-input" />
+      </div>
+
+      <button type="button" class="primary-btn" onclick="savePastDose()">Add to Log</button>
+    </div>
+  </div>
+
+  <!-- EDIT DOSE SHEET -->
+  <div class="sheet-backdrop" id="modal-edit-dose" onclick="closeModalOnBackdrop(event, 'modal-edit-dose')">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Edit Dose">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h3 class="sheet-title" id="edit-dose-title">Edit Dose</h3>
+        <button type="button" class="sheet-close" onclick="closeModal('modal-edit-dose')">×</button>
+      </div>
+
+      <div class="field-label">Time taken</div>
+      <input type="time" id="edit-dose-time" class="form-input" />
+      <div class="nudge-row">
+        <button type="button" class="nudge-btn" onclick="nudgeEditTime(-15)">-15m</button>
+        <button type="button" class="nudge-btn" onclick="nudgeEditTime(-5)">-5m</button>
+        <button type="button" class="nudge-btn" onclick="nudgeEditTime(5)">+5m</button>
+        <button type="button" class="nudge-btn" onclick="nudgeEditTime(15)">+15m</button>
+      </div>
+
+      <div class="field-label" id="edit-amount-label">Amount (mg)</div>
+      <input type="number" id="edit-dose-amount" class="form-input" min="1" step="50" />
+
+      <button type="button" class="primary-btn" onclick="saveEditedDose()">Save Changes</button>
+      <button type="button" class="danger-btn" id="btn-delete-dose" onclick="deleteEditedDose()">Delete Dose</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS SHEET -->
+  <div class="sheet-backdrop" id="modal-settings" onclick="closeModalOnBackdrop(event, 'modal-settings')">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Settings and Sync">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h3 class="sheet-title">Settings &amp; Sync</h3>
+        <button type="button" class="sheet-close" onclick="closeModal('modal-settings')">×</button>
+      </div>
+
+      <div class="field-label">Appearance</div>
+      <div class="chip-row" id="theme-chips">
+        <button type="button" class="chip-btn" data-theme-val="auto" onclick="setThemePref('auto')">Auto (iPhone)</button>
+        <button type="button" class="chip-btn" data-theme-val="light" onclick="setThemePref('light')">Warm Day</button>
+        <button type="button" class="chip-btn" data-theme-val="dark" onclick="setThemePref('dark')">3 AM Night</button>
+      </div>
+
+      <div class="field-label">Profile Name</div>
+      <input type="text" id="cfg-user-name" class="form-input" placeholder="e.g. Kaia" />
+
+      <div class="field-label">Ibuprofen Schedule</div>
+      <div class="form-grid-3">
+        <div>
+          <label class="mini-lbl" for="cfg-dose-ibu">Dose (mg)</label>
+          <input type="number" id="cfg-dose-ibu" class="form-input" step="100" min="100" />
         </div>
+        <div>
+          <label class="mini-lbl" for="cfg-int-ibu">Every (hrs)</label>
+          <input type="number" id="cfg-int-ibu" class="form-input" step="0.5" min="1" max="24" />
+        </div>
+        <div>
+          <label class="mini-lbl" for="cfg-limit-ibu">24h Max</label>
+          <input type="number" id="cfg-limit-ibu" class="form-input" step="200" min="400" />
+        </div>
+      </div>
+
+      <div class="field-label">Acetaminophen Schedule</div>
+      <div class="form-grid-3">
+        <div>
+          <label class="mini-lbl" for="cfg-dose-aceta">Dose (mg)</label>
+          <input type="number" id="cfg-dose-aceta" class="form-input" step="50" min="100" />
+        </div>
+        <div>
+          <label class="mini-lbl" for="cfg-int-aceta">Every (hrs)</label>
+          <input type="number" id="cfg-int-aceta" class="form-input" step="0.5" min="1" max="24" />
+        </div>
+        <div>
+          <label class="mini-lbl" for="cfg-limit-aceta">24h Max</label>
+          <input type="number" id="cfg-limit-aceta" class="form-input" step="200" min="500" />
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Evening Stool Softener</div>
+          <div class="toggle-sub">Slim daily 2-tablet check-off row</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="cfg-stool-toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Push Reminders (ntfy.sh)</div>
+          <div class="toggle-sub">Alert when each medication unlocks</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="cfg-ntfy-toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="ntfy-topic-wrap" style="margin-top: 10px;">
+        <label class="mini-lbl" for="cfg-ntfy-topic">ntfy.sh Channel Topic</label>
+        <input type="text" id="cfg-ntfy-topic" class="form-input" placeholder="e.g. soothe-kaia-4821" />
+        <button type="button" class="secondary-btn" onclick="testNtfy()">Send Test Notification</button>
+        <div class="inline-status" id="ntfy-status"></div>
+      </div>
+
+      <div class="field-label">Cross-Device Google Sync</div>
+      <div class="form-grid-2">
+        <div>
+          <label class="mini-lbl" for="cfg-device-admin">Logged by (this phone)</label>
+          <input type="text" id="cfg-device-admin" class="form-input" placeholder="Kaia or Ben" />
+        </div>
+        <div>
+          <label class="mini-lbl" for="cfg-round-display">Current Round</label>
+          <input type="text" id="cfg-round-display" class="form-input" readonly />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <label class="mini-lbl" for="cfg-script-url">Google Sheet Web App URL</label>
+        <input type="text" id="cfg-script-url" class="form-input" />
+      </div>
+
+      <button type="button" class="primary-btn" onclick="saveSettingsFromModal()">Save &amp; Sync Settings</button>
+      <button type="button" class="secondary-btn" onclick="openAddUserModalFromSettings()">+ Add Another Person</button>
+      <button type="button" class="secondary-btn" id="btn-reset-round" onclick="handleResetRoundClick()">Start New Round / Reset Totals</button>
+      <button type="button" class="danger-btn" id="btn-delete-user" style="display:none;" onclick="handleDeleteUserClick()">Delete This Profile</button>
     </div>
+  </div>
 
-    <script>
-        // --- CONSTANTS & SCRIPT URL ---
-        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPMUbqEbgPnCjnmwjcs-p7CZk0N4zSm9xYjVRPugQqDqIHVMgtIv2rsPCNxEZdmO8Q2Q/exec';
-        let SCRIPT_URL = localStorage.getItem('pain_script_url') || DEFAULT_SCRIPT_URL;
+  <!-- ADD PERSON SHEET -->
+  <div class="sheet-backdrop" id="modal-add-user" onclick="closeModalOnBackdrop(event, 'modal-add-user')">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Add Another Person">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h3 class="sheet-title">Add Another Person</h3>
+        <button type="button" class="sheet-close" onclick="closeModal('modal-add-user')">×</button>
+      </div>
 
-        // Presets
-        const PRESETS = {
-            ben: { doseIbu: 400, doseAceta: 500, limitIbu: 2400, limitAceta: 3000, intervalHours: 4 },
-            postpartum: { doseIbu: 600, doseAceta: 1000, limitIbu: 3200, limitAceta: 4000, intervalHours: 4 },
-            standard: { doseIbu: 400, doseAceta: 650, limitIbu: 2400, limitAceta: 3250, intervalHours: 4 }
-        };
+      <div class="field-label">Name</div>
+      <input type="text" id="new-user-name" class="form-input" placeholder="e.g. Ben" />
 
-        // Application State (Defaults to just 'Ben')
-        let state = {
-            currentUser: 'Ben',
-            loggedBy: 'Ben',
-            users: ['Ben'],
-            settings: {
-                'Ben': {
-                    user: 'Ben',
-                    doseIbu: 400,
-                    doseAceta: 500,
-                    limitIbu: 2400,
-                    limitAceta: 3000,
-                    intervalHours: 4,
-                    ntfyEnabled: false,
-                    ntfyTopic: 'painmed-ben-' + Math.floor(1000 + Math.random() * 9000),
-                    activeRound: 1
-                }
-            },
-            logs: [],
-            queue: [],
-            isSyncing: false
-        };
+      <div class="field-label">Schedule Preset</div>
+      <div class="chip-row" id="preset-chips">
+        <button type="button" class="chip-btn selected" onclick="selectAddPreset('standard', this)">Standard (400mg/6h · 500mg/4h)</button>
+        <button type="button" class="chip-btn" onclick="selectAddPreset('kaia', this)">Postpartum (600mg/6h · 600mg/4h)</button>
+        <button type="button" class="chip-btn" onclick="selectAddPreset('high', this)">High (600mg/6h · 1000mg/6h)</button>
+      </div>
 
-        let selectedAddPreset = 'ben';
+      <button type="button" class="primary-btn" onclick="confirmAddUser()">Add Profile</button>
+    </div>
+  </div>
 
-        // --- INITIALIZATION ---
-        function init() {
-            initTheme();
-            loadFromStorage();
-            setupDragToDismiss('sheet-settings', 'drag-handle-settings', closeSettingsModal);
-            setupDragToDismiss('sheet-add-user', 'drag-handle-add-user', closeAddUserModal);
-            render();
+  <script src="./schedule-logic.js"></script>
+  <script>
+    const L = window.SootheLogic
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPMUbqEbgPnCjnmwjcs-p7CZk0N4zSm9xYjVRPugQqDqIHVMgtIv2rsPCNxEZdmO8Q2Q/exec'
+    let SCRIPT_URL = localStorage.getItem('pain_script_url') || DEFAULT_SCRIPT_URL
 
-            setInterval(updateCountdown, 1000);
-            setInterval(fetchCloudData, 45000);
-            setInterval(processQueue, 5000);
+    let state = {
+      currentUser: 'Kaia',
+      loggedBy: 'Kaia',
+      users: ['Kaia'],
+      settings: {
+        Kaia: L.createDefaultSettings('Kaia'),
+      },
+      logs: [],
+      queue: [],
+      overrides: { deleted: [], edited: [] },
+      isSyncing: false,
+      themePref: 'auto',
+    }
 
-            fetchCloudData();
+    let undoBanner = null
+    let undoTimer = null
+    let pastMed = 'Ibuprofen'
+    let pastWhen = 15
+    let editTarget = null
+    let editDeleteArmed = false
+    let resetRoundArmed = false
+    let deleteUserArmed = false
+    let selectedAddPreset = 'standard'
+
+    function init() {
+      initTheme()
+      loadFromStorage()
+      render()
+
+      setInterval(updateScheduleUI, 1000)
+      setInterval(function () { fetchCloudData(false) }, 45000)
+      setInterval(processQueue, 5000)
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          updateScheduleUI()
+          fetchCloudData(false)
+        }
+      })
+      window.addEventListener('focus', function () {
+        updateScheduleUI()
+      })
+      window.addEventListener('pageshow', function () {
+        updateScheduleUI()
+      })
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.sheet-backdrop.active').forEach(function (el) {
+            el.classList.remove('active')
+          })
+        }
+      })
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)')
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function () {
+            if (state.themePref === 'auto') applyResolvedTheme()
+          })
+        }
+      }
+
+      fetchCloudData(false)
+    }
+
+    /* --- THEME --- */
+    function initTheme() {
+      const saved = localStorage.getItem('pain_theme')
+      state.themePref = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto'
+      applyResolvedTheme()
+    }
+
+    function getResolvedTheme() {
+      if (state.themePref === 'light' || state.themePref === 'dark') return state.themePref
+      const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      return sysDark ? 'dark' : 'light'
+    }
+
+    function setThemePref(pref) {
+      state.themePref = pref
+      localStorage.setItem('pain_theme', pref)
+      applyResolvedTheme()
+      syncThemeChips()
+    }
+
+    function toggleQuickTheme() {
+      const next = getResolvedTheme() === 'dark' ? 'light' : 'dark'
+      setThemePref(next)
+      haptic()
+    }
+
+    function applyResolvedTheme() {
+      const resolved = getResolvedTheme()
+      document.documentElement.dataset.theme = resolved
+      const meta = document.getElementById('theme-color-meta')
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#FAF7F2')
+
+      const btn = document.getElementById('btn-theme')
+      if (btn) {
+        btn.setAttribute('aria-label', resolved === 'dark' ? 'Switch to warm day mode' : 'Switch to 3 AM night mode')
+        btn.innerHTML = resolved === 'dark'
+          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+      }
+    }
+
+    function syncThemeChips() {
+      document.querySelectorAll('#theme-chips .chip-btn').forEach(function (btn) {
+        btn.classList.toggle('selected', btn.getAttribute('data-theme-val') === state.themePref)
+      })
+    }
+
+    /* --- STORAGE --- */
+    function loadFromStorage() {
+      try {
+        const cachedSettings = localStorage.getItem('pain_settings') || localStorage.getItem('pain_settings_v3')
+        const cachedLogs = localStorage.getItem('pain_logs') || localStorage.getItem('pain_logs_v3')
+        const cachedUsers = localStorage.getItem('pain_users') || localStorage.getItem('pain_users_v3')
+        const cachedQueue = localStorage.getItem('pain_queue') || localStorage.getItem('pain_queue_v3')
+        const cachedOverrides = localStorage.getItem('pain_overrides')
+        const cachedActiveUser = localStorage.getItem('pain_active_user')
+        const cachedAdmin = localStorage.getItem('pain_logged_by')
+
+        if (cachedSettings) {
+          const parsedSettings = JSON.parse(cachedSettings)
+          const normalized = {}
+          Object.keys(parsedSettings).forEach(function (k) {
+            normalized[k] = L.normalizeUserSettings(parsedSettings[k], k)
+          })
+          state.settings = normalized
         }
 
-        // --- THEME ---
-        function initTheme() {
-            const saved = localStorage.getItem('pain_theme');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            applyTheme(saved || (prefersDark ? 'dark' : 'dark'));
+        if (cachedLogs) state.logs = JSON.parse(cachedLogs)
+        if (cachedUsers) state.users = JSON.parse(cachedUsers)
+        if (cachedQueue) state.queue = JSON.parse(cachedQueue)
+        if (cachedOverrides) state.overrides = JSON.parse(cachedOverrides)
+
+        if (!Array.isArray(state.users) || state.users.length === 0) {
+          state.users = ['Kaia']
         }
 
-        function toggleTheme() {
-            const current = document.body.getAttribute('data-theme') || 'dark';
-            const next = current === 'dark' ? 'light' : 'dark';
-            applyTheme(next);
-            localStorage.setItem('pain_theme', next);
-            haptic();
+        if (cachedActiveUser && state.users.includes(cachedActiveUser)) {
+          state.currentUser = cachedActiveUser
+        } else {
+          state.currentUser = state.users[0]
         }
 
-        function applyTheme(theme) {
-            document.body.setAttribute('data-theme', theme);
-            const icon = document.getElementById('theme-icon');
-            if (theme === 'light') {
-                icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
-            } else {
-                icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        state.loggedBy = cachedAdmin || state.currentUser
+        getCurrentUserSettings()
+        saveToStorage()
+      } catch (e) {
+        console.warn('Storage load error:', e)
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem('pain_settings', JSON.stringify(state.settings))
+        localStorage.setItem('pain_logs', JSON.stringify(state.logs))
+        localStorage.setItem('pain_users', JSON.stringify(state.users))
+        localStorage.setItem('pain_queue', JSON.stringify(state.queue))
+        localStorage.setItem('pain_overrides', JSON.stringify(state.overrides))
+        localStorage.setItem('pain_active_user', state.currentUser)
+        localStorage.setItem('pain_logged_by', state.loggedBy)
+      } catch (e) {
+        console.warn('Storage save error:', e)
+      }
+    }
+
+    function getCurrentUserSettings() {
+      if (!state.settings[state.currentUser]) {
+        state.settings[state.currentUser] = L.createDefaultSettings(state.currentUser)
+      } else {
+        state.settings[state.currentUser] = L.normalizeUserSettings(
+          state.settings[state.currentUser],
+          state.currentUser,
+        )
+      }
+      return state.settings[state.currentUser]
+    }
+
+    function makeUniqueLogTime(baseTime) {
+      let t = Number(baseTime) || Date.now()
+      while (state.logs.some(function (l) { return Number(l.time) === t })) {
+        t += 1
+      }
+      return t
+    }
+
+    /* --- USER & CAREGIVER SWITCHING --- */
+    function switchUser(userName) {
+      if (!userName || userName === state.currentUser) return
+      state.currentUser = userName
+      saveToStorage()
+      render()
+      haptic()
+    }
+
+    function cycleLoggedBy() {
+      if (state.users.length <= 1) return
+      const idx = state.users.indexOf(state.loggedBy)
+      state.loggedBy = state.users[(idx + 1) % state.users.length]
+      saveToStorage()
+      render()
+      haptic()
+    }
+
+    /* --- LOGGING & UNDO --- */
+    function logDose(med, customTimeMs) {
+      haptic()
+      const cfg = getCurrentUserSettings()
+      const doseAmount =
+        med === 'Stool Softener'
+          ? 2
+          : med === 'Ibuprofen'
+            ? cfg.doseIbu
+            : cfg.doseAceta
+      const ts = makeUniqueLogTime(customTimeMs || Date.now())
+      const activeRound = cfg.activeRound || 1
+
+      const newLog = {
+        time: ts,
+        user: state.currentUser,
+        med: med,
+        dose: doseAmount,
+        loggedBy: state.loggedBy,
+        round: activeRound,
+        pending: true,
+      }
+
+      state.logs.unshift(newLog)
+      sortLogsInPlace()
+
+      state.queue.push({
+        action: 'add',
+        user: state.currentUser,
+        med: med,
+        dose: doseAmount,
+        loggedBy: state.loggedBy,
+        round: activeRound,
+        passedTime: ts,
+      })
+
+      if (cfg.ntfyEnabled && cfg.ntfyTopic && med !== 'Stool Softener') {
+        scheduleClientNtfy(med, ts, cfg)
+      }
+
+      const label =
+        med === 'Stool Softener'
+          ? 'Stool softener marked'
+          : med + ' ' + doseAmount + 'mg logged'
+      showUndoToast(label, { type: 'add', log: newLog })
+
+      saveToStorage()
+      render()
+      processQueue()
+    }
+
+    function toggleStoolSoftener() {
+      const cfg = getCurrentUserSettings()
+      const activeRound = cfg.activeRound || 1
+      const userLogs = getActiveRoundLogs(state.currentUser, activeRound)
+      const sched = L.computeScheduleState(userLogs, cfg, Date.now())
+
+      if (sched.stoolSoftener.takenToday && sched.stoolSoftener.todayLog) {
+        removeSpecificLog(sched.stoolSoftener.todayLog, 'Stool softener unmarked')
+      } else {
+        logDose('Stool Softener')
+      }
+    }
+
+    function removeSpecificLog(logObj, toastText) {
+      haptic()
+      state.logs = state.logs.filter(function (l) {
+        return !(Number(l.time) === Number(logObj.time) && l.user === logObj.user && l.med === logObj.med)
+      })
+      state.overrides.deleted.push({
+        user: logObj.user,
+        time: Number(logObj.time),
+        med: logObj.med,
+        expiresAt: Date.now() + 30 * 86400_000,
+      })
+      state.queue.push({
+        action: 'deleteLog',
+        user: logObj.user,
+        passedTime: Number(logObj.time),
+        med: logObj.med,
+      })
+
+      if (toastText) {
+        showUndoToast(toastText, { type: 'delete', log: logObj })
+      }
+
+      saveToStorage()
+      render()
+      processQueue()
+    }
+
+    function showUndoToast(message, payload) {
+      undoBanner = payload
+      document.getElementById('undo-toast-msg').innerText = message
+      document.getElementById('undo-toast-wrap').classList.add('visible')
+      if (undoTimer) clearTimeout(undoTimer)
+      undoTimer = setTimeout(hideUndoToast, 8000)
+    }
+
+    function hideUndoToast() {
+      if (undoTimer) {
+        clearTimeout(undoTimer)
+        undoTimer = null
+      }
+      undoBanner = null
+      document.getElementById('undo-toast-wrap').classList.remove('visible')
+    }
+
+    function undoLastAction() {
+      if (!undoBanner) return
+      haptic()
+      const actionPayload = undoBanner
+      hideUndoToast()
+
+      if (actionPayload.type === 'add') {
+        const log = actionPayload.log
+        state.logs = state.logs.filter(function (l) {
+          return !(Number(l.time) === Number(log.time) && l.user === log.user && l.med === log.med)
+        })
+        state.overrides.deleted.push({
+          user: log.user,
+          time: Number(log.time),
+          med: log.med,
+          expiresAt: Date.now() + 30 * 86400_000,
+        })
+        state.queue.push({
+          action: 'undo',
+          user: log.user,
+          round: log.round || 1,
+          passedTime: Number(log.time),
+          med: log.med,
+        })
+      } else if (actionPayload.type === 'delete') {
+        const log = actionPayload.log
+        state.overrides.deleted = state.overrides.deleted.filter(function (d) {
+          return !(Number(d.time) === Number(log.time) && d.user === log.user && d.med === log.med)
+        })
+        state.logs.unshift(Object.assign({}, log, { pending: true }))
+        sortLogsInPlace()
+        state.queue.push({
+          action: 'add',
+          user: log.user,
+          med: log.med,
+          dose: log.dose,
+          loggedBy: log.loggedBy || state.loggedBy,
+          round: log.round || 1,
+          passedTime: Number(log.time),
+        })
+      }
+
+      saveToStorage()
+      render()
+      processQueue()
+    }
+
+    function sortLogsInPlace() {
+      state.logs.sort(function (a, b) {
+        return Number(b.time) - Number(a.time)
+      })
+    }
+
+    function getActiveRoundLogs(user, round) {
+      return state.logs.filter(function (l) {
+        return l.user === user && (Number(l.round) || 1) === (Number(round) || 1)
+      })
+    }
+
+    /* --- LOG PAST SHEET --- */
+    function openLogPastModal() {
+      haptic()
+      pastMed = 'Ibuprofen'
+      pastWhen = 15
+      document.querySelectorAll('#past-med-chips .chip-btn').forEach(function (b, idx) {
+        b.className = 'chip-btn' + (idx === 0 ? ' selected-ibu' : '')
+      })
+      document.querySelectorAll('#past-when-chips .chip-btn').forEach(function (b, idx) {
+        b.classList.toggle('selected', idx === 0)
+      })
+      document.getElementById('past-custom-wrap').style.display = 'none'
+      document.getElementById('past-custom-time').value = toTimeInput(Date.now())
+      document.getElementById('modal-log-past').classList.add('active')
+    }
+
+    function selectPastMed(med, el) {
+      pastMed = med
+      document.querySelectorAll('#past-med-chips .chip-btn').forEach(function (b) {
+        b.className = 'chip-btn'
+      })
+      el.classList.add(med === 'Ibuprofen' ? 'selected-ibu' : med === 'Acetaminophen' ? 'selected-aceta' : 'selected')
+    }
+
+    function selectPastWhen(val, el) {
+      pastWhen = val
+      document.querySelectorAll('#past-when-chips .chip-btn').forEach(function (b) {
+        b.classList.remove('selected')
+      })
+      el.classList.add('selected')
+      document.getElementById('past-custom-wrap').style.display = val === 'custom' ? 'block' : 'none'
+    }
+
+    function savePastDose() {
+      let targetTime = Date.now()
+      if (pastWhen === 'custom') {
+        const parsed = applyTimeInput(document.getElementById('past-custom-time').value, Date.now(), Date.now())
+        if (parsed !== null) targetTime = parsed
+      } else {
+        targetTime = Date.now() - Number(pastWhen) * 60_000
+      }
+      closeModal('modal-log-past')
+      logDose(pastMed, targetTime)
+    }
+
+    /* --- EDIT DOSE SHEET --- */
+    function openEditDoseModal(timeMs, med) {
+      const target = state.logs.find(function (l) {
+        return Number(l.time) === Number(timeMs) && l.user === state.currentUser && l.med === med
+      })
+      if (!target) return
+      haptic()
+      editTarget = { originalTime: Number(target.time), currentTime: Number(target.time), med: target.med, user: target.user, round: target.round || 1 }
+      editDeleteArmed = false
+
+      document.getElementById('edit-dose-title').innerText = 'Edit · ' + target.med
+      document.getElementById('edit-dose-time').value = toTimeInput(target.time)
+      document.getElementById('edit-amount-label').innerText = target.med === 'Stool Softener' ? 'Tablets' : 'Dose (mg)'
+      const amtInput = document.getElementById('edit-dose-amount')
+      amtInput.step = target.med === 'Stool Softener' ? '1' : '50'
+      amtInput.value = target.dose || (target.med === 'Stool Softener' ? 2 : 600)
+
+      const delBtn = document.getElementById('btn-delete-dose')
+      delBtn.innerText = 'Delete Dose'
+      delBtn.classList.remove('confirm')
+      document.getElementById('modal-edit-dose').classList.add('active')
+    }
+
+    function nudgeEditTime(deltaMins) {
+      if (!editTarget) return
+      editTarget.currentTime += deltaMins * 60_000
+      document.getElementById('edit-dose-time').value = toTimeInput(editTarget.currentTime)
+    }
+
+    function saveEditedDose() {
+      if (!editTarget) return
+      const parsedTime = applyTimeInput(document.getElementById('edit-dose-time').value, editTarget.currentTime)
+      const nextTime = makeUniqueLogTime(parsedTime !== null ? parsedTime : editTarget.currentTime)
+      const nextDose = Math.max(1, Number(document.getElementById('edit-dose-amount').value) || 1)
+
+      const target = state.logs.find(function (l) {
+        return Number(l.time) === editTarget.originalTime && l.user === editTarget.user && l.med === editTarget.med
+      })
+      if (target) {
+        target.time = nextTime
+        target.dose = nextDose
+        target.pending = true
+      }
+
+      state.overrides.edited.push({
+        user: editTarget.user,
+        originalTime: editTarget.originalTime,
+        time: nextTime,
+        med: editTarget.med,
+        dose: nextDose,
+        expiresAt: Date.now() + 30 * 86400_000,
+      })
+
+      state.queue.push({
+        action: 'editLog',
+        user: editTarget.user,
+        originalTime: editTarget.originalTime,
+        passedTime: nextTime,
+        med: editTarget.med,
+        dose: nextDose,
+      })
+
+      sortLogsInPlace()
+      closeModal('modal-edit-dose')
+      saveToStorage()
+      render()
+      processQueue()
+    }
+
+    function deleteEditedDose() {
+      if (!editTarget) return
+      const delBtn = document.getElementById('btn-delete-dose')
+      if (!editDeleteArmed) {
+        editDeleteArmed = true
+        delBtn.innerText = 'Tap again to delete'
+        delBtn.classList.add('confirm')
+        return
+      }
+      const target = state.logs.find(function (l) {
+        return Number(l.time) === editTarget.originalTime && l.user === editTarget.user && l.med === editTarget.med
+      })
+      closeModal('modal-edit-dose')
+      if (target) removeSpecificLog(target, 'Dose deleted')
+    }
+
+    /* --- SETTINGS & ADD PERSON --- */
+    function openSettingsModal() {
+      haptic()
+      const cfg = getCurrentUserSettings()
+      resetRoundArmed = false
+      deleteUserArmed = false
+
+      syncThemeChips()
+      document.getElementById('cfg-user-name').value = cfg.user
+      document.getElementById('cfg-dose-ibu').value = cfg.doseIbu
+      document.getElementById('cfg-int-ibu').value = cfg.intervalIbuHours
+      document.getElementById('cfg-limit-ibu').value = cfg.limitIbu
+      document.getElementById('cfg-dose-aceta').value = cfg.doseAceta
+      document.getElementById('cfg-int-aceta').value = cfg.intervalAcetaHours
+      document.getElementById('cfg-limit-aceta').value = cfg.limitAceta
+      document.getElementById('cfg-stool-toggle').checked = cfg.stoolSoftenerEnabled !== false
+      document.getElementById('cfg-ntfy-toggle').checked = !!cfg.ntfyEnabled
+      document.getElementById('cfg-ntfy-topic').value = cfg.ntfyTopic || ''
+      document.getElementById('cfg-device-admin').value = state.loggedBy
+      document.getElementById('cfg-round-display').value = 'Round ' + (cfg.activeRound || 1)
+      document.getElementById('cfg-script-url').value = SCRIPT_URL
+      document.getElementById('ntfy-status').innerText = ''
+
+      const resetBtn = document.getElementById('btn-reset-round')
+      resetBtn.innerText = 'Start New Round / Reset Totals'
+
+      const delUserBtn = document.getElementById('btn-delete-user')
+      if (state.users.length > 1) {
+        delUserBtn.style.display = 'block'
+        delUserBtn.innerText = 'Delete Profile "' + cfg.user + '"'
+        delUserBtn.classList.remove('confirm')
+      } else {
+        delUserBtn.style.display = 'none'
+      }
+
+      document.getElementById('modal-settings').classList.add('active')
+    }
+
+    function saveSettingsFromModal() {
+      haptic()
+      const oldName = state.currentUser
+      const typedName = document.getElementById('cfg-user-name').value.trim() || oldName
+      const cfg = getCurrentUserSettings()
+
+      cfg.doseIbu = Number(document.getElementById('cfg-dose-ibu').value) || 600
+      cfg.intervalIbuHours = Number(document.getElementById('cfg-int-ibu').value) || 6
+      cfg.limitIbu = Number(document.getElementById('cfg-limit-ibu').value) || 2400
+      cfg.doseAceta = Number(document.getElementById('cfg-dose-aceta').value) || 600
+      cfg.intervalAcetaHours = Number(document.getElementById('cfg-int-aceta').value) || 4
+      cfg.intervalHours = cfg.intervalAcetaHours
+      cfg.limitAceta = Number(document.getElementById('cfg-limit-aceta').value) || 3600
+      cfg.stoolSoftenerEnabled = document.getElementById('cfg-stool-toggle').checked
+      cfg.ntfyEnabled = document.getElementById('cfg-ntfy-toggle').checked
+      cfg.ntfyTopic = document.getElementById('cfg-ntfy-topic').value.trim()
+
+      if (typedName !== oldName) {
+        cfg.user = typedName
+        delete state.settings[oldName]
+        state.settings[typedName] = cfg
+        state.users = state.users.map(function (u) { return u === oldName ? typedName : u })
+        state.logs.forEach(function (l) {
+          if (l.user === oldName) l.user = typedName
+          if (l.loggedBy === oldName) l.loggedBy = typedName
+        })
+        state.currentUser = typedName
+        if (state.loggedBy === oldName) state.loggedBy = typedName
+        state.queue.push({ action: 'renameUser', oldUser: oldName, newUser: typedName, user: typedName })
+      }
+
+      const adminVal = document.getElementById('cfg-device-admin').value.trim()
+      if (adminVal) state.loggedBy = adminVal
+
+      const customUrl = document.getElementById('cfg-script-url').value.trim()
+      if (customUrl) {
+        SCRIPT_URL = customUrl
+        localStorage.setItem('pain_script_url', SCRIPT_URL)
+      }
+
+      state.queue.push(Object.assign({ action: 'saveSettings' }, cfg))
+
+      saveToStorage()
+      render()
+      processQueue()
+      closeModal('modal-settings')
+    }
+
+    function openAddUserModalFromSettings() {
+      closeModal('modal-settings')
+      document.getElementById('new-user-name').value = ''
+      selectedAddPreset = 'standard'
+      document.querySelectorAll('#preset-chips .chip-btn').forEach(function (b, idx) {
+        b.classList.toggle('selected', idx === 0)
+      })
+      document.getElementById('modal-add-user').classList.add('active')
+    }
+
+    function selectAddPreset(presetKey, el) {
+      selectedAddPreset = presetKey
+      document.querySelectorAll('#preset-chips .chip-btn').forEach(function (b) {
+        b.classList.remove('selected')
+      })
+      el.classList.add('selected')
+    }
+
+    function confirmAddUser() {
+      const nameInput = document.getElementById('new-user-name').value.trim()
+      if (!nameInput) return
+      haptic()
+      const preset = L.PRESETS[selectedAddPreset] || L.PRESETS.standard
+      if (!state.users.includes(nameInput)) {
+        state.users.push(nameInput)
+      }
+      state.settings[nameInput] = L.normalizeUserSettings(
+        Object.assign({ user: nameInput }, preset),
+        nameInput,
+      )
+      state.currentUser = nameInput
+      state.queue.push(Object.assign({ action: 'saveSettings' }, state.settings[nameInput]))
+      saveToStorage()
+      render()
+      processQueue()
+      closeModal('modal-add-user')
+    }
+
+    function handleResetRoundClick() {
+      const cfg = getCurrentUserSettings()
+      const btn = document.getElementById('btn-reset-round')
+      if (!resetRoundArmed) {
+        resetRoundArmed = true
+        btn.innerText = 'Tap again to start Round ' + ((cfg.activeRound || 1) + 1)
+        return
+      }
+      haptic()
+      cfg.activeRound = (cfg.activeRound || 1) + 1
+      state.queue.push({ action: 'resetRound', user: state.currentUser })
+      saveToStorage()
+      render()
+      processQueue()
+      closeModal('modal-settings')
+    }
+
+    function handleDeleteUserClick() {
+      if (state.users.length <= 1) return
+      const btn = document.getElementById('btn-delete-user')
+      if (!deleteUserArmed) {
+        deleteUserArmed = true
+        btn.innerText = 'Tap again to delete "' + state.currentUser + '"'
+        btn.classList.add('confirm')
+        return
+      }
+      haptic()
+      const victim = state.currentUser
+      state.users = state.users.filter(function (u) { return u !== victim })
+      delete state.settings[victim]
+      state.currentUser = state.users[0]
+      if (state.loggedBy === victim) state.loggedBy = state.users[0]
+      state.queue.push({ action: 'deleteUser', targetUser: victim, user: state.currentUser })
+      saveToStorage()
+      render()
+      processQueue()
+      closeModal('modal-settings')
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active')
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id)
+    }
+
+    /* --- CLOUD SYNC & NTFY --- */
+    function updateSyncStatus(status) {
+      const dot = document.getElementById('sync-dot')
+      const lbl = document.getElementById('sync-label')
+      dot.className = 'sync-dot ' + status
+      lbl.innerText = status === 'online' ? 'Synced' : status === 'syncing' ? 'Syncing' : 'Offline'
+    }
+
+    function processQueue() {
+      if (state.queue.length === 0 || state.isSyncing) return
+      if (!navigator.onLine) {
+        updateSyncStatus('offline')
+        return
+      }
+      state.isSyncing = true
+      updateSyncStatus('syncing')
+
+      const item = state.queue[0]
+      const params = new URLSearchParams()
+      Object.keys(item).forEach(function (key) {
+        params.append(key, item[key])
+      })
+
+      fetch(SCRIPT_URL, { method: 'POST', body: params })
+        .then(function (res) { return res.json() })
+        .then(function (data) {
+          if (data && data.error) {
+            state.isSyncing = false
+            updateSyncStatus('offline')
+            return
+          }
+          state.queue.shift()
+          saveToStorage()
+          if (state.queue.length === 0) {
+            applyServerPayload(data)
+            updateSyncStatus('online')
+          } else {
+            state.isSyncing = false
+            processQueue()
+          }
+        })
+        .catch(function () {
+          updateSyncStatus('offline')
+        })
+        .finally(function () {
+          state.isSyncing = false
+        })
+    }
+
+    function fetchCloudData(manual) {
+      if (!navigator.onLine || state.queue.length > 0) {
+        if (manual && !navigator.onLine) updateSyncStatus('offline')
+        return
+      }
+      updateSyncStatus('syncing')
+      fetch(SCRIPT_URL + '?action=read&user=' + encodeURIComponent(state.currentUser))
+        .then(function (res) { return res.json() })
+        .then(function (data) {
+          applyServerPayload(data)
+          updateSyncStatus('online')
+        })
+        .catch(function () {
+          updateSyncStatus('offline')
+        })
+    }
+
+    function applyServerPayload(data) {
+      if (!data) return
+      const now = Date.now()
+      state.overrides.deleted = (state.overrides.deleted || []).filter(function (d) { return d.expiresAt > now })
+      state.overrides.edited = (state.overrides.edited || []).filter(function (e) { return e.expiresAt > now })
+
+      let incomingLogs = null
+      if (Array.isArray(data)) {
+        incomingLogs = data.map(function (item) {
+          return {
+            time: Number(item.time) || Date.now(),
+            user: item.user || state.currentUser,
+            med: item.med || 'Ibuprofen',
+            dose: Number(item.dose) || (item.med === 'Stool Softener' ? 2 : 600),
+            loggedBy: item.loggedBy || item.user || state.currentUser,
+            round: Number(item.round) || 1,
+          }
+        })
+      } else if (data.logs) {
+        incomingLogs = data.logs.slice()
+        if (data.settings) {
+          Object.keys(data.settings).forEach(function (u) {
+            const existingLocal = state.settings[u] || {}
+            const srv = data.settings[u] || {}
+            // Preserve local offset/stool fields if older deployed Google Script didn't return them yet
+            const merged = Object.assign({}, existingLocal, srv)
+            if (srv.intervalIbuHours === undefined && existingLocal.intervalIbuHours !== undefined) {
+              merged.intervalIbuHours = existingLocal.intervalIbuHours
             }
-        }
-
-        // --- STORAGE (Persistent & Backward Compatible) ---
-        function loadFromStorage() {
-            try {
-                // Check permanent keys first, then fall back to versioned keys from past iterations
-                const cachedSettings = localStorage.getItem('pain_settings') || 
-                                       localStorage.getItem('pain_settings_v3') || 
-                                       localStorage.getItem('pain_settings_v2') || 
-                                       localStorage.getItem('pain_settings_v1');
-
-                const cachedLogs = localStorage.getItem('pain_logs') || 
-                                   localStorage.getItem('pain_logs_v3') || 
-                                   localStorage.getItem('pain_logs_v2');
-
-                const cachedUsers = localStorage.getItem('pain_users') || 
-                                    localStorage.getItem('pain_users_v3') || 
-                                    localStorage.getItem('pain_users_v2');
-
-                const cachedQueue = localStorage.getItem('pain_queue') || 
-                                    localStorage.getItem('pain_queue_v3') || 
-                                    localStorage.getItem('pain_queue_v2');
-
-                const cachedActiveUser = localStorage.getItem('pain_active_user');
-                const cachedAdmin = localStorage.getItem('pain_logged_by');
-
-                if (cachedSettings) state.settings = Object.assign({}, state.settings, JSON.parse(cachedSettings));
-                if (cachedLogs) state.logs = JSON.parse(cachedLogs);
-                if (cachedUsers) state.users = JSON.parse(cachedUsers);
-                if (cachedQueue) state.queue = JSON.parse(cachedQueue);
-
-                // Clean legacy seed if "Wife" exists without logs
-                if (state.users && state.users.includes('Wife')) {
-                    const hasWifeLogs = state.logs && state.logs.some(l => l.user === 'Wife');
-                    if (!hasWifeLogs) {
-                        state.users = state.users.filter(u => u !== 'Wife');
-                        delete state.settings['Wife'];
-                    }
-                }
-
-                if (cachedActiveUser && state.users.includes(cachedActiveUser)) {
-                    state.currentUser = cachedActiveUser;
-                } else if (state.users.length > 0) {
-                    state.currentUser = state.users[0];
-                }
-
-                if (cachedAdmin) state.loggedBy = cachedAdmin;
-
-                // Migrate forward to permanent keys immediately
-                saveToStorage();
-            } catch (e) {
-                console.warn('Cache load error:', e);
+            if (srv.intervalAcetaHours === undefined && existingLocal.intervalAcetaHours !== undefined) {
+              merged.intervalAcetaHours = existingLocal.intervalAcetaHours
             }
-        }
-
-        function saveToStorage() {
-            try {
-                // Save to permanent unversioned keys so future app updates NEVER reset user data
-                localStorage.setItem('pain_settings', JSON.stringify(state.settings));
-                localStorage.setItem('pain_logs', JSON.stringify(state.logs));
-                localStorage.setItem('pain_users', JSON.stringify(state.users));
-                localStorage.setItem('pain_queue', JSON.stringify(state.queue));
-                localStorage.setItem('pain_active_user', state.currentUser);
-                localStorage.setItem('pain_logged_by', state.loggedBy);
-            } catch (e) {
-                console.warn('Cache write error:', e);
+            if (srv.stoolSoftenerEnabled === undefined && existingLocal.stoolSoftenerEnabled !== undefined) {
+              merged.stoolSoftenerEnabled = existingLocal.stoolSoftenerEnabled
             }
+            state.settings[u] = L.normalizeUserSettings(merged, u)
+          })
         }
-
-        // --- USER & CAREGIVER SWITCHING ---
-        function switchUser(userName) {
-            if (!userName || userName === state.currentUser) return;
-            state.currentUser = userName;
-            saveToStorage();
-            render();
-            haptic();
-        }
-
-        function cycleLoggedBy() {
-            const idx = state.users.indexOf(state.loggedBy);
-            const nextIdx = (idx + 1) % state.users.length;
-            state.loggedBy = state.users[nextIdx];
-            saveToStorage();
-            render();
-            haptic();
-        }
-
-        function getCurrentUserSettings() {
-            if (!state.settings[state.currentUser]) {
-                state.settings[state.currentUser] = {
-                    user: state.currentUser,
-                    doseIbu: 400,
-                    doseAceta: 500,
-                    limitIbu: 2400,
-                    limitAceta: 3000,
-                    intervalHours: 4,
-                    ntfyEnabled: false,
-                    ntfyTopic: 'painmed-' + state.currentUser.toLowerCase() + '-' + Math.floor(1000 + Math.random() * 9000),
-                    activeRound: 1
-                };
+        if (Array.isArray(data.users) && data.users.length > 0) {
+          const validServerUsers = data.users.filter(function (u) {
+            if (u === 'Wife' && !(incomingLogs || []).some(function (l) { return l.user === 'Wife' })) return false
+            // Keep clean single Kaia view if server only has an empty legacy Ben row
+            if (u === 'Ben' && state.users.length === 1 && state.currentUser === 'Kaia' && !(incomingLogs || []).some(function (l) { return l.user === 'Ben' })) {
+              return false
             }
-            return state.settings[state.currentUser];
+            return true
+          })
+          const mergedUsers = Array.from(new Set(validServerUsers.concat(state.users)))
+          if (mergedUsers.length > 0) state.users = mergedUsers
         }
+      }
 
-        // --- LOGGING & UNDO ---
-        function logDose(med) {
-            haptic();
-            const userCfg = getCurrentUserSettings();
-            const doseMg = med === 'Ibuprofen' ? userCfg.doseIbu : userCfg.doseAceta;
-            const now = Date.now();
+      if (incomingLogs) {
+        // Apply local edit/delete overrides cleanly in case legacy Google Script is still deployed
+        incomingLogs = incomingLogs.filter(function (l) {
+          return !state.overrides.deleted.some(function (d) {
+            return d.user === l.user && Math.abs(d.time - Number(l.time)) < 2000 && d.med === l.med
+          })
+        })
+        incomingLogs = incomingLogs.map(function (l) {
+          const ed = state.overrides.edited.find(function (e) {
+            return e.user === l.user && Math.abs(e.originalTime - Number(l.time)) < 2000 && e.med === l.med
+          })
+          return ed ? Object.assign({}, l, { time: ed.time, dose: ed.dose }) : l
+        })
+        state.logs = incomingLogs
+        sortLogsInPlace()
+      }
 
-            const newLog = {
-                time: now,
-                user: state.currentUser,
-                med: med,
-                dose: doseMg,
-                loggedBy: state.loggedBy,
-                round: userCfg.activeRound || 1,
-                pending: true
-            };
+      saveToStorage()
+      render()
+    }
 
-            state.logs.unshift(newLog);
+    function scheduleClientNtfy(med, doseTime, cfg) {
+      const target = L.getNextNtfyTarget(med, doseTime, cfg)
+      if (!target) return
+      const delaySec = Math.round((target.targetTime - Date.now()) / 1000)
+      if (delaySec < 10) return
 
-            state.queue.push({
-                action: 'add',
-                user: state.currentUser,
-                med: med,
-                dose: doseMg,
-                loggedBy: state.loggedBy,
-                round: userCfg.activeRound || 1,
-                passedTime: now
-            });
+      fetch('https://ntfy.sh/' + encodeURIComponent(cfg.ntfyTopic), {
+        method: 'POST',
+        headers: {
+          Title: 'Soothe: ' + target.med + ' Ready (' + cfg.user + ')',
+          Tags: 'pill,alarm_clock',
+          Delay: delaySec + 's',
+          Priority: 'high',
+        },
+        body: cfg.user + ' is eligible for ' + target.med + ' (' + target.dose + 'mg) now.',
+      }).catch(function () {})
+    }
 
-            if (userCfg.ntfyEnabled && userCfg.ntfyTopic) {
-                scheduleClientNtfy(med, now, userCfg);
-            }
+    function testNtfy() {
+      const topic = document.getElementById('cfg-ntfy-topic').value.trim()
+      const statusEl = document.getElementById('ntfy-status')
+      if (!topic) {
+        statusEl.innerText = 'Enter a channel topic name first.'
+        return
+      }
+      statusEl.innerText = 'Sending test notification...'
+      fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
+        method: 'POST',
+        headers: { Title: 'Soothe Test Alert', Tags: 'bell', Priority: 'default' },
+        body: 'Push reminders are connected and ready.',
+      })
+        .then(function () {
+          statusEl.innerText = 'Sent to ntfy.sh/' + topic + '.'
+        })
+        .catch(function () {
+          statusEl.innerText = 'Could not reach ntfy.sh — check connection.'
+        })
+    }
 
-            saveToStorage();
-            render();
-            processQueue();
+    /* --- RENDER --- */
+    function render() {
+      const cfg = getCurrentUserSettings()
+      const activeRound = cfg.activeRound || 1
+      const multiUser = state.users.length > 1
+
+      document.getElementById('app-shell').classList.toggle('with-dock', multiUser)
+      document.getElementById('caregiver-bar').classList.toggle('visible', multiUser)
+      document.getElementById('user-dock-wrap').classList.toggle('visible', multiUser)
+
+      if (multiUser) {
+        document.getElementById('bar-user-name').innerText = state.currentUser
+        document.getElementById('bar-logged-by').innerText = state.loggedBy + ' ▾'
+        renderUserDock()
+      }
+
+      document.getElementById('lbl-round-tag').innerText = 'Round ' + activeRound
+      document.getElementById('lbl-ibu-dose').innerText = cfg.doseIbu + ' mg'
+      document.getElementById('lbl-aceta-dose').innerText = cfg.doseAceta + ' mg'
+
+      const userLogs = getActiveRoundLogs(state.currentUser, activeRound)
+      renderHistory(userLogs, cfg)
+      updateScheduleUI()
+    }
+
+    function renderUserDock() {
+      const dock = document.getElementById('user-dock')
+      dock.innerHTML = ''
+      state.users.forEach(function (u) {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'user-tab' + (u === state.currentUser ? ' active' : '')
+        btn.innerText = u
+        btn.onclick = function () { switchUser(u) }
+        dock.appendChild(btn)
+      })
+    }
+
+    function renderHistory(userLogs, cfg) {
+      const container = document.getElementById('log-list')
+      container.innerHTML = ''
+
+      if (userLogs.length === 0) {
+        container.innerHTML = '<div class="empty-log">No doses logged in Round ' + (cfg.activeRound || 1) + '. Tap a medication above to start.</div>'
+        return
+      }
+
+      const now = Date.now()
+      const todayKey = L.toLocalDateKey(now)
+      const yest = new Date(now)
+      yest.setDate(yest.getDate() - 1)
+      const yestKey = L.toLocalDateKey(yest.getTime())
+
+      const groups = []
+      const map = {}
+      userLogs.forEach(function (log) {
+        const k = L.toLocalDateKey(log.time)
+        if (!map[k]) {
+          const label =
+            k === todayKey
+              ? 'Today'
+              : k === yestKey
+                ? 'Yesterday'
+                : new Date(Number(log.time)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+          map[k] = { key: k, label: label, items: [] }
+          groups.push(map[k])
         }
-
-        function undoDose() {
-            haptic();
-            const userCfg = getCurrentUserSettings();
-            const activeRound = userCfg.activeRound || 1;
-
-            const idx = state.logs.findIndex(l => l.user === state.currentUser && (l.round || 1) === activeRound);
-            if (idx === -1) {
-                alert('No doses to undo for ' + state.currentUser + ' in this round.');
-                return;
-            }
-
-            state.logs.splice(idx, 1);
-
-            state.queue.push({
-                action: 'undo',
-                user: state.currentUser,
-                round: activeRound
-            });
-
-            saveToStorage();
-            render();
-            processQueue();
-        }
-
-        function promptResetRound() {
-            const user = state.currentUser;
-            const confirmed = confirm(`Start a new round for ${user}?\n\nThis archives current doses and resets your countdown & 24h totals. Past logs are preserved in your Google Sheet.`);
-            if (!confirmed) return;
-
-            haptic();
-            const userCfg = getCurrentUserSettings();
-            userCfg.activeRound = (userCfg.activeRound || 1) + 1;
-
-            state.queue.push({
-                action: 'resetRound',
-                user: user
-            });
-
-            saveToStorage();
-            render();
-            processQueue();
-            closeSettingsModal();
-        }
-
-        function confirmDeleteUser() {
-            const user = state.currentUser;
-            if (state.users.length <= 1) {
-                alert('You must have at least one profile.');
-                return;
-            }
-
-            const confirmed = confirm(`Delete profile "${user}"?\n\nThis will remove this user profile from the app.`);
-            if (!confirmed) return;
-
-            haptic();
-            state.users = state.users.filter(u => u !== user);
-            delete state.settings[user];
-
-            state.queue.push({
-                action: 'deleteUser',
-                targetUser: user
-            });
-
-            state.currentUser = state.users[0];
-            state.loggedBy = state.users[0];
-
-            saveToStorage();
-            render();
-            processQueue();
-            closeSettingsModal();
-        }
-
-        // --- NETWORK & SYNC ---
-        function updateSyncStatus(status) {
-            const dot = document.getElementById('sync-dot');
-            dot.className = 'sync-indicator ' + (status === 'online' ? 'sync-online' : status === 'syncing' ? 'sync-syncing' : 'sync-offline');
-        }
-
-        function processQueue() {
-            if (state.queue.length === 0 || state.isSyncing) return;
-            if (!navigator.onLine) {
-                updateSyncStatus('offline');
-                return;
-            }
-
-            state.isSyncing = true;
-            updateSyncStatus('syncing');
-
-            const item = state.queue[0];
-            const params = new URLSearchParams();
-            for (const key in item) {
-                params.append(key, item[key]);
-            }
-
-            fetch(SCRIPT_URL, {
-                method: 'POST',
-                body: params
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data && data.error) {
-                    console.error('GAS error:', data.error);
-                    state.isSyncing = false;
-                    return;
-                }
-
-                state.queue.shift();
-                saveToStorage();
-
-                if (state.queue.length === 0) {
-                    applyServerPayload(data);
-                    updateSyncStatus('online');
-                } else {
-                    state.isSyncing = false;
-                    processQueue();
-                }
-            })
-            .catch(err => {
-                console.warn('Queue sync network error:', err);
-                updateSyncStatus('offline');
-            })
-            .finally(() => {
-                state.isSyncing = false;
-            });
-        }
-
-        function fetchCloudData() {
-            if (!navigator.onLine || state.queue.length > 0) return;
-
-            updateSyncStatus('syncing');
-            fetch(`${SCRIPT_URL}?action=read&user=${encodeURIComponent(state.currentUser)}`)
-                .then(res => res.json())
-                .then(data => {
-                    applyServerPayload(data);
-                    updateSyncStatus('online');
-                })
-                .catch(err => {
-                    console.warn('Fetch failed:', err);
-                    updateSyncStatus('offline');
-                });
-        }
-
-        function applyServerPayload(data) {
-            if (!data) return;
-
-            if (Array.isArray(data)) {
-                state.logs = data.map(item => ({
-                    time: Number(item.time) || Date.now(),
-                    user: item.user || 'Ben',
-                    med: item.med || 'Ibuprofen',
-                    dose: item.dose || (item.med === 'Ibuprofen' ? 400 : 500),
-                    loggedBy: item.loggedBy || item.user || 'Ben',
-                    round: item.round || 1
-                }));
-            } else if (data.logs) {
-                state.logs = data.logs;
-                if (data.settings) state.settings = Object.assign({}, state.settings, data.settings);
-                if (data.users && Array.isArray(data.users)) {
-                    // Filter out legacy unseeded "Wife" if user never logged doses for it
-                    const validUsers = data.users.filter(u => {
-                        if (u === 'Wife' && !state.logs.some(l => l.user === 'Wife')) return false;
-                        return true;
-                    });
-                    if (validUsers.length > 0) {
-                        state.users = Array.from(new Set([...state.users, ...validUsers]));
-                    }
-                }
-            }
-
-            saveToStorage();
-            render();
-        }
-
-        // --- NTFY NOTIFICATIONS ---
-        function scheduleClientNtfy(lastMed, doseTime, userCfg) {
-            const intervalHours = Number(userCfg.intervalHours) || 4;
-            const nextMed = lastMed === 'Ibuprofen' ? 'Acetaminophen' : 'Ibuprofen';
-            const nextDose = nextMed === 'Ibuprofen' ? userCfg.doseIbu : userCfg.doseAceta;
-            const targetTime = doseTime + (intervalHours * 3600 * 1000);
-            const delaySec = Math.round((targetTime - Date.now()) / 1000);
-
-            if (delaySec < 10) return;
-
-            fetch(`https://ntfy.sh/${encodeURIComponent(userCfg.ntfyTopic)}`, {
-                method: 'POST',
-                headers: {
-                    'Title': `Pain Med Due: ${nextMed} (${userCfg.user})`,
-                    'Tags': 'pill,alarm_clock',
-                    'Delay': delaySec + 's',
-                    'Priority': 'high'
-                },
-                body: `${userCfg.user} is eligible for ${nextMed} (${nextDose}mg).`
-            }).catch(e => console.log('ntfy client schedule error:', e));
-        }
-
-        function testNtfy() {
-            const topic = document.getElementById('cfg-ntfy-topic').value.trim();
-            if (!topic) {
-                alert('Please enter a channel topic name first.');
-                return;
-            }
-
-            haptic();
-            fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-                method: 'POST',
-                headers: {
-                    'Title': 'Pain Med Sync Test Alert',
-                    'Tags': 'bell,tada',
-                    'Priority': 'default'
-                },
-                body: 'Push alerts are working! You will receive reminders when your next dose is ready.'
-            })
-            .then(() => alert(`Test alert sent to ntfy.sh/${topic}!\n\nIf you have the ntfy app installed and subscribed to this channel, it should ring now.`))
-            .catch(err => alert('Failed to send test notification: ' + err));
-        }
-
-        // --- RENDER LOGIC ---
-        function render() {
-            const user = state.currentUser;
-            const userCfg = getCurrentUserSettings();
-            const activeRound = userCfg.activeRound || 1;
-
-            // Header & Caregiver Bar
-            const caregiverBar = document.getElementById('caregiver-bar');
-            if (state.users.length > 1) {
-                caregiverBar.classList.add('visible');
-                document.getElementById('bar-user-name').innerText = user;
-                document.getElementById('bar-logged-by').innerText = `${state.loggedBy} ▾`;
-            } else {
-                caregiverBar.classList.remove('visible');
-            }
-
-            document.getElementById('lbl-round-tag').innerText = `Round ${activeRound}`;
-
-            // Buttons
-            document.getElementById('lbl-ibu-dose').innerText = `${userCfg.doseIbu} mg`;
-            document.getElementById('lbl-aceta-dose').innerText = `${userCfg.doseAceta} mg`;
-
-            // User Dock
-            renderUserDock();
-
-            // Filter active user logs
-            const userLogs = state.logs.filter(l => l.user === user && (l.round || 1) === activeRound);
-
-            // History List
-            const list = document.getElementById('log-list');
-            list.innerHTML = '';
-
-            if (userLogs.length === 0) {
-                list.innerHTML = `<li class="empty-history">No doses logged in Round ${activeRound}. Tap a medication button above to begin.</li>`;
-            } else {
-                userLogs.forEach(log => {
-                    const li = document.createElement('li');
-                    li.className = 'log-item' + (log.pending ? ' pending' : '');
-
-                    const isIbu = log.med === 'Ibuprofen';
-                    const medClass = isIbu ? 'ibu' : 'aceta';
-                    const adminBy = (state.users.length > 1 && log.loggedBy) ? ` • by ${log.loggedBy}` : '';
-                    const pendingText = log.pending ? ' (saving...)' : '';
-
-                    li.innerHTML = `
-                        <div class="log-left">
-                            <span class="log-med-name ${medClass}">
-                                ${log.med} (${log.dose || (isIbu ? userCfg.doseIbu : userCfg.doseAceta)}mg)${pendingText}
-                            </span>
-                            <span class="log-meta">${formatDate(log.time)}${adminBy}</span>
-                        </div>
-                        <div class="log-right">
-                            <span class="log-time">${formatTime(log.time)}</span>
-                            <span class="log-rel">${formatRelativeTime(log.time)}</span>
-                        </div>
-                    `;
-                    list.appendChild(li);
-                });
-            }
-
-            // Rolling 24-Hour Limits
-            calculate24hTotals(userLogs, userCfg);
-
-            // Live Countdown Status
-            updateCountdown();
-        }
-
-        function calculate24hTotals(userLogs, userCfg) {
-            const now = Date.now();
-            const oneDayAgo = now - (24 * 60 * 60 * 1000);
-
-            let ibuTotal = 0;
-            let acetaTotal = 0;
-
-            userLogs.forEach(log => {
-                if (log.time >= oneDayAgo) {
-                    const dose = log.dose || (log.med === 'Ibuprofen' ? userCfg.doseIbu : userCfg.doseAceta);
-                    if (log.med === 'Ibuprofen') ibuTotal += dose;
-                    if (log.med === 'Acetaminophen') acetaTotal += dose;
-                }
-            });
-
-            // Ibuprofen Progress
-            const ibuLimit = userCfg.limitIbu || 2400;
-            const ibuPct = Math.min(100, Math.round((ibuTotal / ibuLimit) * 100));
-            const ibuValEl = document.getElementById('stat-ibu-val');
-            const ibuBarEl = document.getElementById('stat-ibu-bar');
-            document.getElementById('stat-ibu-pct').innerText = `${ibuPct}%`;
-            ibuValEl.innerText = `${ibuTotal} / ${ibuLimit} mg`;
-            ibuBarEl.style.width = `${ibuPct}%`;
-
-            ibuValEl.className = 'stat-val ibu' + (ibuPct >= 100 ? ' danger' : ibuPct >= 75 ? ' warning' : '');
-            ibuBarEl.className = 'progress-fill fill-ibu' + (ibuPct >= 100 ? ' fill-danger' : ibuPct >= 75 ? ' fill-warning' : '');
-
-            // Acetaminophen Progress
-            const acetaLimit = userCfg.limitAceta || 3000;
-            const acetaPct = Math.min(100, Math.round((acetaTotal / acetaLimit) * 100));
-            const acetaValEl = document.getElementById('stat-aceta-val');
-            const acetaBarEl = document.getElementById('stat-aceta-bar');
-            document.getElementById('stat-aceta-pct').innerText = `${acetaPct}%`;
-            acetaValEl.innerText = `${acetaTotal} / ${acetaLimit} mg`;
-            acetaBarEl.style.width = `${acetaPct}%`;
-
-            acetaValEl.className = 'stat-val aceta' + (acetaPct >= 100 ? ' danger' : acetaPct >= 75 ? ' warning' : '');
-            acetaBarEl.className = 'progress-fill fill-aceta' + (acetaPct >= 100 ? ' fill-danger' : acetaPct >= 75 ? ' fill-warning' : '');
-        }
-
-        function updateCountdown() {
-            const user = state.currentUser;
-            const userCfg = getCurrentUserSettings();
-            const activeRound = userCfg.activeRound || 1;
-            const userLogs = state.logs.filter(l => l.user === user && (l.round || 1) === activeRound);
-
-            const titleEl = document.getElementById('status-title');
-            const timeEl = document.getElementById('next-dose-time');
-            const recEl = document.getElementById('recommendation');
-            const hintEl = document.getElementById('last-dose-hint');
-
-            if (userLogs.length === 0) {
-                titleEl.innerText = 'Schedule Status';
-                timeEl.innerText = 'READY NOW';
-                timeEl.className = '';
-                recEl.className = 'recommendation-badge';
-                recEl.innerText = 'Start with either medication';
-                hintEl.innerText = 'Ready for dose 1';
-                return;
-            }
-
-            const lastLog = userLogs[0];
-            const intervalMs = (userCfg.intervalHours || 4) * 3600 * 1000;
-            const nextTime = Number(lastLog.time) + intervalMs;
-            const now = Date.now();
-            const nextMed = lastLog.med === 'Ibuprofen' ? 'Acetaminophen' : 'Ibuprofen';
-            const nextDose = nextMed === 'Ibuprofen' ? userCfg.doseIbu : userCfg.doseAceta;
-            const isIbu = nextMed === 'Ibuprofen';
-
-            hintEl.innerText = `Last: ${lastLog.med} (${lastLog.dose || (lastLog.med === 'Ibuprofen' ? userCfg.doseIbu : userCfg.doseAceta)}mg) at ${formatTime(lastLog.time)}`;
-
-            if (now >= nextTime) {
-                titleEl.innerText = `${user} is eligible now:`;
-                timeEl.innerText = 'READY NOW';
-                timeEl.className = '';
-                recEl.className = `recommendation-badge ${isIbu ? 'ibu' : 'aceta'}`;
-                recEl.innerHTML = `Take <strong>${nextMed} (${nextDose}mg)</strong>`;
-            } else {
-                titleEl.innerText = `Next dose eligible in:`;
-                const diffMs = nextTime - now;
-                const hours = Math.floor(diffMs / (1000 * 60 * 60));
-                const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-                const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
-
-                const pad = (n) => String(n).padStart(2, '0');
-                timeEl.innerText = `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
-                timeEl.className = 'wait-time';
-                recEl.className = `recommendation-badge ${isIbu ? 'ibu' : 'aceta'}`;
-                recEl.innerHTML = `Next: <strong>${nextMed} (${nextDose}mg)</strong> at ${formatTime(nextTime)}`;
-            }
-        }
-
-        function renderUserDock() {
-            const dock = document.getElementById('user-dock');
-            dock.innerHTML = '';
-
-            state.users.forEach(u => {
-                const btn = document.createElement('button');
-                btn.className = 'user-tab' + (u === state.currentUser ? ' active' : '');
-                btn.innerText = u;
-                btn.onclick = () => switchUser(u);
-                dock.appendChild(btn);
-            });
-
-            const addBtn = document.createElement('button');
-            addBtn.className = 'user-tab user-tab-add';
-            addBtn.title = 'Add Person';
-            addBtn.innerHTML = '+';
-            addBtn.onclick = openAddUserModal;
-            dock.appendChild(addBtn);
-        }
-
-        // --- SETTINGS MODAL ---
-        function openSettingsModal() {
-            haptic();
-            const userCfg = getCurrentUserSettings();
-            document.getElementById('cfg-user-name').value = userCfg.user;
-            document.getElementById('cfg-dose-ibu').value = userCfg.doseIbu;
-            document.getElementById('cfg-limit-ibu').value = userCfg.limitIbu;
-            document.getElementById('cfg-dose-aceta').value = userCfg.doseAceta;
-            document.getElementById('cfg-limit-aceta').value = userCfg.limitAceta;
-            document.getElementById('cfg-interval').value = userCfg.intervalHours;
-            document.getElementById('cfg-ntfy-toggle').checked = !!userCfg.ntfyEnabled;
-            document.getElementById('cfg-ntfy-topic').value = userCfg.ntfyTopic || '';
-            document.getElementById('cfg-device-admin').value = state.loggedBy;
-            document.getElementById('cfg-script-url').value = SCRIPT_URL;
-
-            const linkNtfy = document.getElementById('link-ntfy-web');
-            linkNtfy.href = `https://ntfy.sh/${encodeURIComponent(userCfg.ntfyTopic || '')}`;
-
-            // Show delete button only if more than 1 user profile exists
-            const btnDelete = document.getElementById('btn-delete-user');
-            if (state.users.length > 1) {
-                btnDelete.style.display = 'block';
-                btnDelete.innerText = `Delete Profile "${userCfg.user}"`;
-            } else {
-                btnDelete.style.display = 'none';
-            }
-
-            document.getElementById('modal-settings').classList.add('active');
-        }
-
-        function closeSettingsModal() {
-            const sheet = document.getElementById('sheet-settings');
-            sheet.style.transform = '';
-            document.getElementById('modal-settings').classList.remove('active');
-        }
-
-        function saveSettingsFromModal() {
-            haptic();
-            const user = state.currentUser;
-            const userCfg = getCurrentUserSettings();
-
-            userCfg.doseIbu = Number(document.getElementById('cfg-dose-ibu').value) || 400;
-            userCfg.limitIbu = Number(document.getElementById('cfg-limit-ibu').value) || 2400;
-            userCfg.doseAceta = Number(document.getElementById('cfg-dose-aceta').value) || 500;
-            userCfg.limitAceta = Number(document.getElementById('cfg-limit-aceta').value) || 3000;
-            userCfg.intervalHours = Number(document.getElementById('cfg-interval').value) || 4;
-            userCfg.ntfyEnabled = document.getElementById('cfg-ntfy-toggle').checked;
-            userCfg.ntfyTopic = document.getElementById('cfg-ntfy-topic').value.trim();
-
-            const customUrl = document.getElementById('cfg-script-url').value.trim();
-            if (customUrl) {
-                SCRIPT_URL = customUrl;
-                localStorage.setItem('pain_script_url', SCRIPT_URL);
-            }
-
-            const admin = document.getElementById('cfg-device-admin').value.trim();
-            if (admin) {
-                state.loggedBy = admin;
-            }
-
-            state.queue.push({
-                action: 'saveSettings',
-                user: user,
-                doseIbu: userCfg.doseIbu,
-                limitIbu: userCfg.limitIbu,
-                doseAceta: userCfg.doseAceta,
-                limitAceta: userCfg.limitAceta,
-                intervalHours: userCfg.intervalHours,
-                ntfyEnabled: userCfg.ntfyEnabled,
-                ntfyTopic: userCfg.ntfyTopic,
-                activeRound: userCfg.activeRound || 1
-            });
-
-            saveToStorage();
-            render();
-            processQueue();
-            closeSettingsModal();
-        }
-
-        // --- ADD USER MODAL ---
-        function openAddUserModal() {
-            haptic();
-            document.getElementById('new-user-name').value = '';
-            document.getElementById('modal-add-user').classList.add('active');
-        }
-
-        function closeAddUserModal() {
-            const sheet = document.getElementById('sheet-add-user');
-            sheet.style.transform = '';
-            document.getElementById('modal-add-user').classList.remove('active');
-        }
-
-        function selectPreset(type, el) {
-            haptic();
-            selectedAddPreset = type;
-            document.querySelectorAll('.preset-badge').forEach(b => b.classList.remove('selected'));
-            el.classList.add('selected');
-        }
-
-        function confirmAddUser() {
-            const nameInput = document.getElementById('new-user-name').value.trim();
-            if (!nameInput) {
-                alert('Please enter a name');
-                return;
-            }
-
-            haptic();
-            const preset = PRESETS[selectedAddPreset] || PRESETS.ben;
-            
-            if (!state.users.includes(nameInput)) {
-                state.users.push(nameInput);
-            }
-
-            state.settings[nameInput] = {
-                user: nameInput,
-                doseIbu: preset.doseIbu,
-                doseAceta: preset.doseAceta,
-                limitIbu: preset.limitIbu,
-                limitAceta: preset.limitAceta,
-                intervalHours: preset.intervalHours,
-                ntfyEnabled: false,
-                ntfyTopic: 'painmed-' + nameInput.toLowerCase() + '-' + Math.floor(1000 + Math.random() * 9000),
-                activeRound: 1
-            };
-
-            state.currentUser = nameInput;
-
-            state.queue.push({
-                action: 'saveSettings',
-                user: nameInput,
-                ...state.settings[nameInput]
-            });
-
-            saveToStorage();
-            render();
-            processQueue();
-            closeAddUserModal();
-        }
-
-        // --- TOUCH DRAG-TO-DISMISS ENGINE ---
-        function setupDragToDismiss(sheetId, handleId, closeFn) {
-            const sheet = document.getElementById(sheetId);
-            const handle = document.getElementById(handleId);
-            if (!sheet || !handle) return;
-
-            let startY = 0;
-            let currentY = 0;
-            let isDragging = false;
-
-            const onStart = (clientY) => {
-                startY = clientY;
-                isDragging = true;
-                sheet.style.transition = 'none';
-            };
-
-            const onMove = (clientY) => {
-                if (!isDragging) return;
-                const deltaY = clientY - startY;
-                if (deltaY > 0) {
-                    sheet.style.transform = `translateY(${deltaY}px)`;
-                }
-            };
-
-            const onEnd = (clientY) => {
-                if (!isDragging) return;
-                isDragging = false;
-                sheet.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
-                const deltaY = clientY - startY;
-                if (deltaY > 90) {
-                    closeFn();
-                } else {
-                    sheet.style.transform = 'translateY(0)';
-                }
-            };
-
-            // Touch events
-            handle.addEventListener('touchstart', (e) => onStart(e.touches[0].clientY), { passive: true });
-            sheet.addEventListener('touchmove', (e) => onMove(e.touches[0].clientY), { passive: true });
-            sheet.addEventListener('touchend', (e) => onEnd(e.changedTouches[0].clientY), { passive: true });
-
-            // Mouse events for desktop
-            handle.addEventListener('mousedown', (e) => {
-                onStart(e.clientY);
-                const moveHandler = (ev) => onMove(ev.clientY);
-                const upHandler = (ev) => {
-                    onEnd(ev.clientY);
-                    window.removeEventListener('mousemove', moveHandler);
-                    window.removeEventListener('mouseup', upHandler);
-                };
-                window.addEventListener('mousemove', moveHandler);
-                window.addEventListener('mouseup', upHandler);
-            });
-        }
-
-        function closeModalOnBackdrop(e, modalId) {
-            if (e.target.id === modalId) {
-                if (modalId === 'modal-settings') closeSettingsModal();
-                if (modalId === 'modal-add-user') closeAddUserModal();
-            }
-        }
-
-        // --- FORMATTERS & HELPERS ---
-        function haptic() {
-            if (navigator.vibrate) {
-                try { navigator.vibrate(10); } catch (e) {}
-            }
-        }
-
-        function formatTime(timestamp) {
-            const date = new Date(Number(timestamp));
-            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function formatDate(timestamp) {
-            const date = new Date(Number(timestamp));
-            const today = new Date();
-            const isToday = date.getDate() === today.getDate() &&
-                           date.getMonth() === today.getMonth() &&
-                           date.getFullYear() === today.getFullYear();
-            if (isToday) return 'Today';
-            return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        }
-
-        function formatRelativeTime(timestamp) {
-            const diffMs = Date.now() - Number(timestamp);
-            const diffMin = Math.round(diffMs / 60000);
-            if (diffMin < 1) return 'Just now';
-            if (diffMin < 60) return `${diffMin}m ago`;
-            const hours = Math.floor(diffMin / 60);
-            const mins = diffMin % 60;
-            return mins > 0 ? `${hours}h ${mins}m ago` : `${hours}h ago`;
-        }
-
-        // Register Service Worker
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js').then(reg => {
-                reg.update();
-            });
-        }
-
-        // Boot
-        init();
-    </script>
+        map[k].items.push(log)
+      })
+
+      groups.forEach(function (group) {
+        const dayEl = document.createElement('div')
+        dayEl.className = 'day-label'
+        dayEl.innerText = group.label
+        container.appendChild(dayEl)
+
+        const listEl = document.createElement('div')
+        listEl.className = 'log-list'
+
+        group.items.forEach(function (log) {
+          const btn = document.createElement('button')
+          btn.type = 'button'
+          btn.className = 'log-row' + (log.pending ? ' pending' : '')
+          btn.onclick = function () { openEditDoseModal(log.time, log.med) }
+
+          const isIbu = log.med === 'Ibuprofen'
+          const isStool = log.med === 'Stool Softener'
+          const pillCls = isIbu ? 'ibu' : isStool ? 'stool' : 'aceta'
+          const pillTxt = isIbu ? 'I' : isStool ? 'S' : 'A'
+          const amtText = isStool ? (log.dose || 2) + ' tabs' : (log.dose || 600) + 'mg'
+          const adminText = state.users.length > 1 && log.loggedBy ? ' · by ' + log.loggedBy : ''
+          const syncText = log.pending ? ' · saving' : ''
+
+          btn.innerHTML =
+            '<div class="log-left">' +
+              '<span class="med-pill ' + pillCls + '">' + pillTxt + '</span>' +
+              '<div>' +
+                '<div class="log-med">' + escapeHtml(log.med) + ' · ' + amtText + '</div>' +
+                '<div class="log-meta">' + formatRelativeTime(log.time) + escapeHtml(adminText + syncText) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="log-right">' +
+              '<span class="log-time">' + formatTime(log.time) + '</span>' +
+              '<span class="log-chev" aria-hidden="true">›</span>' +
+            '</div>'
+
+          listEl.appendChild(btn)
+        })
+
+        container.appendChild(listEl)
+      })
+    }
+
+    function updateScheduleUI() {
+      const cfg = getCurrentUserSettings()
+      const userLogs = getActiveRoundLogs(state.currentUser, cfg.activeRound || 1)
+      const now = Date.now()
+      const sched = L.computeScheduleState(userLogs, cfg, now)
+
+      updateLimitCard('ibu', sched.ibuprofen)
+      updateLimitCard('aceta', sched.acetaminophen)
+      updateDoseButton('ibu', 'Ibuprofen', sched.ibuprofen, sched.hero)
+      updateDoseButton('aceta', 'Acetaminophen', sched.acetaminophen, sched.hero)
+      updateHeroCard(sched, cfg)
+      updateStoolCard(sched.stoolSoftener)
+    }
+
+    function updateLimitCard(key, status) {
+      const pctEl = document.getElementById('stat-' + key + '-pct')
+      const valEl = document.getElementById('stat-' + key + '-val')
+      const barEl = document.getElementById('stat-' + key + '-bar')
+
+      pctEl.innerText = status.pct24h + '%'
+      valEl.innerText = status.total24h + ' / ' + status.limitMg + ' mg'
+      barEl.style.width = status.pct24h + '%'
+
+      const stateCls = status.pct24h >= 100 ? ' danger' : status.pct24h >= 75 ? ' warning' : ''
+      valEl.className = 'limit-val' + stateCls
+      barEl.className = 'progress-fill fill-' + key + (status.pct24h >= 100 ? ' fill-danger' : status.pct24h >= 75 ? ' fill-warning' : '')
+    }
+
+    function updateDoseButton(key, medName, status, hero) {
+      const btn = document.getElementById('btn-dose-' + key)
+      const badge = document.getElementById('badge-' + key)
+      const sub = document.getElementById('sub-' + key)
+
+      const isRecommended =
+        hero.mode !== 'fresh' &&
+        (hero.nextMed === medName || (hero.mode === 'waiting' && hero.nextMed === 'Either'))
+
+      btn.classList.toggle('recommended', isRecommended)
+
+      if (isRecommended) {
+        badge.style.display = 'inline-block'
+        badge.innerText = status.isReady ? 'Ready' : 'Next'
+      } else {
+        badge.style.display = 'none'
+      }
+
+      if (status.isReady) {
+        sub.innerText = 'Ready now'
+      } else if (status.blockedByLimit) {
+        sub.innerText = '24h max · ' + formatTime(status.nextEligibleAt)
+      } else {
+        sub.innerText = 'In ' + L.formatWaitShort(status.waitMs) + ' · ' + formatTime(status.nextEligibleAt)
+      }
+    }
+
+    function updateHeroCard(sched, cfg) {
+      const eyeEl = document.getElementById('hero-eyebrow')
+      const mainEl = document.getElementById('hero-main')
+      const cueEl = document.getElementById('hero-cue')
+      const subEl = document.getElementById('hero-sub')
+
+      const hero = sched.hero
+      const userPrefix = state.currentUser + ' · '
+      const lastHint = sched.lastPainLog
+        ? 'Last: ' + (sched.lastPainLog.med === 'Ibuprofen' ? 'Ibu' : 'Aceta') + ' ' + sched.lastPainLog.dose + 'mg at ' + formatTime(sched.lastPainLog.time)
+        : 'Ibuprofen ' + cfg.doseIbu + 'mg (' + cfg.intervalIbuHours + 'h) · Acetaminophen ' + cfg.doseAceta + 'mg (' + cfg.intervalAcetaHours + 'h)'
+
+      if (hero.mode === 'fresh') {
+        eyeEl.innerText = userPrefix + 'Schedule Ready'
+        mainEl.className = 'hero-ready'
+        mainEl.innerText = 'Ready Now'
+        cueEl.className = 'cue-pill either'
+        cueEl.innerText = 'Start with either medication'
+        subEl.innerText = lastHint
+        return
+      }
+
+      if (hero.mode === 'both-ready') {
+        const prefDose = hero.nextMed === 'Ibuprofen' ? cfg.doseIbu : cfg.doseAceta
+        eyeEl.innerText = userPrefix + 'Eligible Now'
+        mainEl.className = 'hero-ready'
+        mainEl.innerText = 'Ready Now'
+        cueEl.className = 'cue-pill ' + (hero.nextMed === 'Ibuprofen' ? 'ibu' : 'aceta')
+        cueEl.innerText = 'Suggested: ' + hero.nextMed + ' (' + prefDose + 'mg)'
+        subEl.innerText = 'Both medications eligible · ' + lastHint
+        return
+      }
+
+      if (hero.mode === 'one-ready') {
+        const readyDose = hero.nextMed === 'Ibuprofen' ? cfg.doseIbu : cfg.doseAceta
+        eyeEl.innerText = userPrefix + 'Eligible Now'
+        mainEl.className = 'hero-ready'
+        mainEl.innerText = 'Ready Now'
+        cueEl.className = 'cue-pill ' + (hero.nextMed === 'Ibuprofen' ? 'ibu' : 'aceta')
+        cueEl.innerText = 'Take ' + hero.nextMed + ' · ' + readyDose + ' mg'
+        subEl.innerText = hero.otherMed + ' eligible at ' + formatTime(hero.otherAt) + ' · ' + lastHint
+        return
+      }
+
+      // Waiting mode
+      eyeEl.innerText = userPrefix + 'Next Dose In'
+      mainEl.className = 'hero-countdown'
+      mainEl.innerText = L.formatCountdownHms(hero.countdownMs)
+
+      if (hero.nextMed === 'Either') {
+        cueEl.className = 'cue-pill either'
+        cueEl.innerText = 'Either medication ready at ' + formatTime(hero.nextAt)
+        subEl.innerText = lastHint
+      } else {
+        const nextDose = hero.nextMed === 'Ibuprofen' ? cfg.doseIbu : cfg.doseAceta
+        cueEl.className = 'cue-pill ' + (hero.nextMed === 'Ibuprofen' ? 'ibu' : 'aceta')
+        cueEl.innerText = 'Next: ' + hero.nextMed + ' (' + nextDose + 'mg) at ' + formatTime(hero.nextAt)
+        subEl.innerText =
+          (hero.otherMed && hero.otherAt ? hero.otherMed + ' at ' + formatTime(hero.otherAt) + ' · ' : '') +
+          lastHint
+      }
+    }
+
+    function updateStoolCard(stool) {
+      const card = document.getElementById('stool-card')
+      const sub = document.getElementById('stool-sub')
+      const btn = document.getElementById('stool-btn')
+
+      card.classList.toggle('hidden', !stool.enabled)
+      if (!stool.enabled) return
+
+      if (stool.takenToday && stool.todayLog) {
+        sub.innerText = 'Taken at ' + formatTime(stool.todayLog.time) + ' · 2 tablets'
+        btn.classList.add('done')
+        btn.innerText = '✓ Taken'
+      } else {
+        sub.innerText = 'Evening · 2 tablets once daily'
+        btn.classList.remove('done')
+        btn.innerText = 'Mark taken'
+      }
+    }
+
+    /* --- HELPERS --- */
+    function haptic() {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(10) } catch (_) {}
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+    }
+
+    function formatTime(ms) {
+      return new Date(Number(ms)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    }
+
+    function formatRelativeTime(ms) {
+      const diffMins = Math.max(0, Math.floor((Date.now() - Number(ms)) / 60000))
+      if (diffMins < 1) return 'Just now'
+      if (diffMins < 60) return diffMins + 'm ago'
+      const h = Math.floor(diffMins / 60)
+      const m = diffMins % 60
+      if (h < 24) return m > 0 ? h + 'h ' + m + 'm ago' : h + 'h ago'
+      const d = Math.floor(h / 24)
+      return d === 1 ? 'Yesterday' : d + 'd ago'
+    }
+
+    function toTimeInput(ms) {
+      const d = new Date(Number(ms))
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+    }
+
+    function applyTimeInput(val, refMs, maxAllowedMs) {
+      const m = /^(\d{2}):(\d{2})$/.exec((val || '').trim())
+      if (!m) return null
+      const candidate = new Date(Number(refMs))
+      candidate.setHours(Number(m[1]), Number(m[2]), 0, 0)
+      let ms = candidate.getTime()
+      if (maxAllowedMs !== undefined && ms > maxAllowedMs + 60_000) {
+        const prev = new Date(ms)
+        prev.setDate(prev.getDate() - 1)
+        ms = prev.getTime()
+      }
+      return ms
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        reg.update()
+      }).catch(function () {})
+    }
+
+    init()
+  </script>
 </body>
 </html>

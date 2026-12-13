@@ -1,11 +1,12 @@
 {
-  "name": "Pain Med Sync",
-  "short_name": "PainMeds",
-  "description": "Shared medication rotation tracker for pain management",
-  "start_url": "./index.html",
+  "name": "Soothe",
+  "short_name": "Soothe",
+  "description": "Calm medication rotation tracker synced across devices",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0e17",
-  "theme_color": "#0a0e17",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
   "orientation": "portrait",
   "icons": [
     {

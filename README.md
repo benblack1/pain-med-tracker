@@ -1,48 +1,31 @@
-# Shared Pain Medication Tracker (PWA)
+# Soothe — Postpartum Medication Rotation Tracker
 
-A modern, glassmorphic Progressive Web App designed to track alternating pain medication (Ibuprofen and Acetaminophen). Syncs seamlessly with Google Sheets so patients and caregivers can log and view doses together in real time.
+A calm, 1-tap Progressive Web App designed alongside **Nuzzle** for tracking offset pain medication schedules and daily postpartum care — synced cleanly across devices via Google Sheets.
 
----
-
-## 🌟 What's New in v2.0
-
-- **Frosted Glass UI with Dark & Light Modes**: Sleek modern glassmorphism design with responsive theme toggle and glowing countdown timer.
-- **Push Notifications via [ntfy.sh](https://ntfy.sh)**: Free, zero-setup background notifications sent to your phone when your next dose is ready. Easily toggle on or off in Settings.
-- **Multi-User Profiles**: Bottom dock lets you instantly switch between patients (`Ben`, `Wife`, or dynamically add new people with custom presets).
-- **Caregiver Logging ("Administered by")**: Track who administered each dose so you and your partner stay in sync.
-- **Customizable Dosages & Schedule**: Shared settings in Google Sheets per user:
-  - Custom dose per intake (e.g., 400mg vs 600mg Ibuprofen, 500mg vs 1000mg Acetaminophen).
-  - Custom 24-hour maximum limits.
-  - Custom interval hours (e.g., 4 hours alternating while awake).
-- **Rolling 24-Hour Limits**: Calculates intake over the trailing 24 hours (safer than a strict calendar-day reset).
-- **Start New Round / Archive**: Reset your active countdown and 24h totals when starting a new recovery round without deleting your past medical log history.
+**Live App:** [https://benblack1.github.io/pain-med-tracker/](https://benblack1.github.io/pain-med-tracker/)
 
 ---
 
-## 🚀 Setup & Upgrading Instructions
+## Features
 
-### Part 1: Update Google Apps Script
-1. Open your existing Google Sheet for the tracker.
-2. Go to **Extensions > Apps Script**.
-3. Replace the contents of the script editor with the code in [`google-script.js`](./google-script.js).
-4. Click **Deploy > Manage Deployments**.
-5. Click the pencil icon (Edit), choose **Version: New Version**, and click **Deploy**.
-   > *Note: If creating a brand new deployment, choose Type: Web App, Execute as: Me, Who has access: Anyone.*
-
-### Part 2: Push Notifications (ntfy.sh)
-1. In the app, tap the **Gear icon (Settings)**.
-2. Toggle on **Push Notifications**.
-3. Note your channel topic (e.g. `painmed-ben-4821`) or pick your own custom name.
-4. On your iPhone or Android phone, install the free **ntfy** app from the App Store / Google Play (or visit `ntfy.sh/<your-topic>` in your browser) and subscribe to that topic.
-5. Tap **Send Test Notification** in Settings to verify it rings!
-
-### Part 3: Install as PWA (Add to Home Screen)
-- **iPhone (iOS Safari)**: Tap the Share button (square with arrow) > scroll down and tap **Add to Home Screen**.
-- **Android (Chrome)**: Tap the three dots menu > tap **Add to Home screen** (or **Install App**).
+- **Independent Offset Intervals:** Tracks **Ibuprofen (default 600 mg every 6h, 2400 mg/24h max)** and **Acetaminophen (default 600 mg every 4h, 3600 mg/24h max)** independently so you always see whichever medication unlocks next — and when each one is ready.
+- **Evening Stool Softener Row:** Optional slim daily reminder (`2 tablets once daily in the evening`), toggled cleanly in Settings and never mixed into the pain-med timers.
+- **Warm Lullaby Design (Warm Day + 3 AM OLED Night):** Matches Nuzzle's low-glare `#FAF7F2` day canvas and pitch-black `#000000` night palette with auto iPhone appearance sync + 1-tap Sun/Moon toggle.
+- **Zero-Friction Recovery:** `+ Log past` for backdating doses, tap any row to edit time/amount or delete, and an 8-second **Undo** toast after every tap.
+- **Single-Profile Simplicity:** Defaults cleanly to **Kaia** with no bottom switcher clutter until you choose to add another person in Settings.
+- **Cross-Device Sync + Push Reminders:** Syncs logs & settings via Google Apps Script and schedules exact per-med reminders via [ntfy.sh](https://ntfy.sh).
 
 ---
 
-## 🔒 Privacy & Disclaimer
-This app connects only to your personal Google Sheet and optionally to public ntfy.sh topics. It contains no tracking, cookies, or external ad analytics.
+## Setup & Upgrading Google Apps Script (Optional, ~30 Seconds)
 
-*Disclaimer: This application is a logging aid and does not provide medical advice. Always consult your healthcare provider or pharmacist regarding medication dosages and schedules.*
+Existing `add`, `undo`, and `saveSettings` calls keep working with your current Apps Script deployment immediately. To also sync **edited doses, deleted rows, profile renames, separate 6h/4h intervals, and stool softener check-offs** across phones:
+
+1. Open your Google Sheet → **Extensions > Apps Script**.
+2. Paste [`google-script.js`](./google-script.js) into the script editor and save.
+3. Click **Deploy > Manage Deployments** → Pencil icon → **New Version** → **Deploy**.
+
+## Install on iPhone
+
+1. Open [https://benblack1.github.io/pain-med-tracker/](https://benblack1.github.io/pain-med-tracker/) in **Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
