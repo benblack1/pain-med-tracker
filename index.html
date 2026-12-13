@@ -1331,8 +1331,13 @@
   <script src="./schedule-logic.js"></script>
   <script>
     const L = window.SootheLogic
-    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPMUbqEbgPnCjnmwjcs-p7CZk0N4zSm9xYjVRPugQqDqIHVMgtIv2rsPCNxEZdmO8Q2Q/exec'
-    let SCRIPT_URL = localStorage.getItem('pain_script_url') || DEFAULT_SCRIPT_URL
+    const LEGACY_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPMUbqEbgPnCjnmwjcs-p7CZk0N4zSm9xYjVRPugQqDqIHVMgtIv2rsPCNxEZdmO8Q2Q/exec'
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzR905sXWG8akwqk9JjH8GAxtvWU4SEG7zlsMkAgmjCAOKHZXYmCFStQM0gwfwQIIw9mQ/exec'
+    const savedScriptUrl = localStorage.getItem('pain_script_url')
+    let SCRIPT_URL = !savedScriptUrl || savedScriptUrl === LEGACY_SCRIPT_URL ? DEFAULT_SCRIPT_URL : savedScriptUrl
+    if (savedScriptUrl === LEGACY_SCRIPT_URL) {
+      localStorage.setItem('pain_script_url', DEFAULT_SCRIPT_URL)
+    }
 
     let state = {
       currentUser: 'Kaia',
